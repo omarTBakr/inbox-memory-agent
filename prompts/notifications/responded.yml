@@ -1,10 +1,11 @@
 name: notifications/responded
 type: text
-description: Push message after the assistant replied to an email on the user's behalf.
-variables: [sender, subject, reasoning, escalation, replies, actions, warnings]
+description: Push message when the assistant wrote a reply; status says whether it waits, was saved or was sent.
+variables: [status, sender, subject, reasoning, escalation, replies, actions, warnings]
 config: {}
 template: |
-  ✉️ Assistant replied for you
+  ✉️ Reply written
+  {{status}}
 
   Email from: {{sender}}
   Subject: {{subject}}

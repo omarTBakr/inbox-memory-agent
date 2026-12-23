@@ -144,7 +144,7 @@ export function ExamplesTab() {
     <Browser<Example>
       kind="episodic"
       placeholder="Search examples by sender, subject or content"
-      empty="No labelled examples yet. Confirm (👍) or correct a label on Telegram or the Feedback page: similar emails then follow it."
+      empty="No labelled examples yet. Confirm (👍) or correct a label on Telegram or the Inbox page: similar emails then follow it."
       render={(items, searching) => (
         <Table.ScrollContainer minWidth={640}>
           <Table verticalSpacing="xs">

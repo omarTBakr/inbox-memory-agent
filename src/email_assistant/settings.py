@@ -104,7 +104,6 @@ class Settings(BaseSettings):
     gmail_token_path: Path = Path("secrets/token.json")
     gmail_poll_seconds: int = 60
     gmail_query: str = "is:unread in:inbox"
-    gmail_dry_run: bool = True
     gmail_processed_label: str = "assistant/processed"
     gmail_preview_count: int = 5
     gmail_max_body_chars: int = 4000
@@ -117,7 +116,9 @@ class Settings(BaseSettings):
     gmail_max_attempts: int = 3
     gmail_history_fallback_query: str = "newer_than:1d"
     gmail_scopes: list[str] = ["https://www.googleapis.com/auth/gmail.modify"]
-    calendar_scopes: list[str] = ["https://www.googleapis.com/auth/calendar"]
+    calendar_scopes: list[str] = [
+        "https://www.googleapis.com/auth/calendar.freebusy", "https://www.googleapis.com/auth/calendar.events",
+    ]
     google_oauth_redirect_url: str = "http://localhost:8000/api/gmail/oauth/callback"
 
     # App / UI

@@ -37,7 +37,10 @@ def push(text: str, cfg: Notifications, channels: list[str] | None = None, dry_r
 
     `keyboard`: Telegram inline buttons (feedback) for the bot channel.
     """
-    text = text[: get_settings().notify_max_chars]
+    limit = get_settings().notify_max_chars
+    if len(text) > limit:  # never let a cut reply look complete
+        cut = "\n… (cut here: read the full text in Gmail or on the Inbox page)"
+        text = text[: limit - len(cut)] + cut
     dry_run = cfg.dry_run if dry_run is None else dry_run
     results = []
     for channel in channels or cfg.channels:

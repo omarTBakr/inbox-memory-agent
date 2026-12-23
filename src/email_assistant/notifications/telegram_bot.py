@@ -1,7 +1,7 @@
 """Telegram Bot API: messages with 👍/👎 buttons, and the listener that receives the clicks.
 
 Callback data is "fb:<feedback id>:<action>" with action one of
-  up | down | label_<ignore|notify|respond> | why | not_spam
+  up | down | label_<ignore|notify|respond> | why | not_spam | send | discard
 Only updates from the configured chat are acted on. Free-text feedback arrives as a reply
 to the bot's "what should change?" message (matched by its message id).
 """
@@ -58,11 +58,22 @@ def _spam_row(item: dict, prefix: str = "") -> list[list[dict]]:
     return [[_button(f"{prefix}{label}", item["id"], "not_spam")]]
 
 
+def _reply_row(item: dict) -> list[list[dict]]:
+    """Send / Discard while a reply waits for approval; a plain mark afterwards."""
+    b, status = options()["telegram_buttons"], item.get("reply_status")
+    if status == "waiting":
+        return [[_button(b["send"], item["id"], "send"), _button(b["discard"], item["id"], "discard")]]
+    if status in ("sent", "discarded"):
+        return [[_button(b[f"reply_{status}"], item["id"], "send")]]
+    return []
+
+
 def feedback_keyboard(item: dict) -> list[list[dict]]:
     """Labels (current one ticked) and 👍 / 👎 / ✍️ for one notification; `item` is its feedback row."""
     b = options()["telegram_buttons"]
     rated = {r: b["given"] if item.get("rating") == r else "" for r in ("up", "down")}
     return [
+        *_reply_row(item),
         _labels(item),
         [_button(b["up"] + rated["up"], item["id"], "up"), _button(b["down"] + rated["down"], item["id"], "down"),
          _button(b["why"], item["id"], "why")],
@@ -181,6 +192,8 @@ class Listener:
             prompt_id = send(get_prompt("notifications/feedback_why").compile(subject=subject), chat_id, force_reply=True)
             store.update(item_id, prompt_message_id=prompt_id)
             toast = None
+        elif action in ("send", "discard"):
+            toast = apply.decide_reply(item_id, action)
         elif action == "not_spam":
             try:
                 toast = apply.not_spam(item_id)
@@ -188,7 +201,9 @@ class Listener:
                 toast = f"Could not move it: {e}"
         else:
             return
-        api("answerCallbackQuery", callback_query_id=query["id"], text=(toast or "")[:200])
+        # what happened to a reply is shown as a dialog, so a problem can't be missed
+        api("answerCallbackQuery", callback_query_id=query["id"], text=(toast or "")[:200],
+            show_alert=action in ("send", "discard"))
         self._refresh_keyboard(chat_id, origin)
 
     def _refresh_keyboard(self, chat_id: str, message_id: int) -> None:

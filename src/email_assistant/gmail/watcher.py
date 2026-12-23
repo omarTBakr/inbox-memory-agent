@@ -4,8 +4,9 @@ New messages come from Gmail's change history (users.history.list since the last
 historyId), so only mail that arrives after the watcher is switched on is handled. They
 are also checked against the configured search (`gmail.query`, plus `gmail.spam_query`
 when Spam is included). Each message goes through a durable queue (`gmail_messages`):
-pending -> done | error. No message is handled twice, even across restarts, and nothing
-is changed in Gmail.
+pending -> done | error. The queue and the new history position are saved together, and a
+retry continues from what the first try already saved, so no mail is lost or answered twice.
+In Gmail it saves the reply as a draft (see replies.py) and adds the processed label.
 
 One watcher per database: it holds a Postgres advisory lock while it runs, so a second
 API instance or `make worker` waits instead of handling the same mail again.
@@ -73,13 +74,12 @@ def _history_id() -> int | None:
     return row["history_id"] if row else None
 
 
-def _save_history_id(history_id: int) -> None:
-    with _connect() as conn:
-        conn.execute(
-            """INSERT INTO gmail_watch_state (user_id, history_id) VALUES (%s, %s)
-               ON CONFLICT (user_id) DO UPDATE SET history_id = EXCLUDED.history_id, updated_at = now()""",
-            (_user(), history_id),
-        )
+def _save_history_id(conn: psycopg.Connection, history_id: int) -> None:
+    conn.execute(
+        """INSERT INTO gmail_watch_state (user_id, history_id) VALUES (%s, %s)
+           ON CONFLICT (user_id) DO UPDATE SET history_id = EXCLUDED.history_id, updated_at = now()""",
+        (_user(), history_id),
+    )
 
 
 def _added_since(gmail, start: int, label: str) -> tuple[set[str], int]:
@@ -108,17 +108,16 @@ def _matching(gmail, query: str, spam: bool) -> set[str]:
     return {m["id"] for m in response.get("messages", [])}
 
 
-def find_new(gmail, cfg) -> dict[str, str]:
-    """{message id: folder} for new messages matching the configured searches.
+def find_new(gmail, cfg) -> tuple[dict[str, str], int]:
+    """({message id: folder} for new messages matching the configured searches, newest history id).
 
-    The first call only records where Gmail's history is now: mail that was already
-    there when the watcher started is left alone.
+    Nothing is saved here: `enqueue` stores both together. The first call only returns where
+    Gmail's history is now: mail that was already there when the watcher started is left alone.
     """
     folders = {"inbox": cfg.query, **({"spam": cfg.spam_query} if cfg.include_spam else {})}
     start = _history_id()
     if start is None:
-        _save_history_id(int(gmail.users().getProfile(userId="me").execute()["historyId"]))
-        return {}
+        return {}, int(gmail.users().getProfile(userId="me").execute()["historyId"])
     found, latest = {}, start
     try:
         for folder, query in folders.items():
@@ -135,17 +134,20 @@ def find_new(gmail, cfg) -> dict[str, str]:
         for folder, query in folders.items():
             found.update({i: folder for i in _matching(gmail, f"{query} {fallback}", folder == "spam")})
         latest = int(gmail.users().getProfile(userId="me").execute()["historyId"])
-    _save_history_id(latest)
-    return found
+    return found, latest
 
 
 # ---------- the queue ----------
 
-def enqueue(found: dict[str, str]) -> int:
-    """Queue new message ids; ids seen before (any status) are ignored. Returns how many were new."""
-    if not found:
-        return 0
-    with _connect() as conn:
+def enqueue(found: dict[str, str], history_id: int) -> int:
+    """Queue new message ids and save the history position, in one transaction.
+
+    Ids seen before (any status) are ignored. Returns how many were new.
+    """
+    with _connect() as conn, conn.transaction():
+        _save_history_id(conn, history_id)
+        if not found:
+            return 0
         cur = conn.cursor()
         cur.executemany(
             "INSERT INTO gmail_messages (user_id, message_id, folder) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
@@ -195,9 +197,24 @@ def counts_today() -> dict:
 
 # ---------- one check ----------
 
+def _resume(item: dict) -> dict:
+    """Finish a message whose first try stopped after its row was saved, without running the agent again."""
+    from email_assistant.graph.procedural import save_reply
+    from email_assistant.notifications.announce import announce
+
+    if item["reply_status"] == "creating":
+        save_reply(item["id"], (item["notification"] or {}).get("warnings", []))
+    if item["classification"] != "ignore" and not item["telegram_message_id"]:
+        announce(item["id"])
+    return {"feedback_id": item["id"], "classification": item["classification"]}
+
+
 def process(ids: list[str], gmail=None) -> list[dict]:
     """Run the last stage on these messages and record the outcome of each."""
+    from email_assistant.feedback import store
+    from email_assistant.gmail.actions import GMAIL_PREFIX
     from email_assistant.gmail.messages import fetch
+    from email_assistant.gmail.replies import add_processed_label
     from email_assistant.stage_runner import run
     from email_assistant.stages import STAGES
 
@@ -205,13 +222,16 @@ def process(ids: list[str], gmail=None) -> list[dict]:
     for message_id in ids:  # one at a time: a failing email doesn't hold up the others
         try:
             sample = fetch([message_id], gmail)[0]
-            row = run(list(STAGES)[-1], [sample])[0]
+            started = store.live(f"{GMAIL_PREFIX}{message_id}")
+            row = _resume(started) if started else run(list(STAGES)[-1], [sample], live=True)[0]
         except Exception as e:
             log.warning("Gmail watcher: %s failed: %s", message_id, e)
             mark(message_id, "error", error=f"{type(e).__name__}: {e}"[:500])
             continue
         mark(message_id, "done", feedback_id=row.get("feedback_id"), classification=row["classification"],
              subject=sample.email["subject"][:300], error=None)
+        if gmail:
+            add_processed_label(gmail, message_id)
         rows.append(row)
     return rows
 
@@ -222,7 +242,7 @@ def check_once() -> dict:
 
     cfg = config_store.section("gmail")
     gmail = get_service()
-    new = enqueue(find_new(gmail, cfg))
+    new = enqueue(*find_new(gmail, cfg))
     rows = process(pending(cfg.max_per_tick), gmail)
     return {"found": new, "processed": len(rows)}
 

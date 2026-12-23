@@ -95,9 +95,11 @@ steps:
           - Send yourself a test email; within the check interval (`Poll seconds`) it appears in the list with its decision, and a Telegram message arrives if notifications are on.
           - Press **Check now** to check immediately instead of waiting.
         notes:
-          - Only emails that arrive after you switch it on are handled, each exactly once (also after a restart).
+          - Only emails that arrive after you switch it on are handled. After a restart it continues where it stopped, without a second draft.
           - It runs while the app runs. `make worker` runs the same watcher without the UI; only one of them works at a time.
-          - Nothing is changed in Gmail; what happens to replies depends on the **Approval mode**.
+          - "Replies are saved as Gmail drafts in the same conversation. **Approval mode** decides the rest: `approve` (sent when you tap **Send** in Telegram or on the Inbox page), `draft_only` (you send it from Gmail) or `auto_send` (sent directly unless a check raised a warning)."
+          - Mailing lists, no-reply addresses and automatic emails are never answered.
+          - Handled emails get the label in `Processed label`; leave it empty for none.
       - title: 6 · Include the Spam folder (optional)
         steps:
           - Turn on **Include spam** in the form above and press **Save**; `Spam query` chooses which Spam emails are checked (default unread).
@@ -105,7 +107,7 @@ steps:
           - If it is genuine, tap **📥 Not spam**; the email moves to your Inbox and similar emails will be reported next time.
         notes:
           - Spam emails are never answered, whatever the triage decides; Spam is often phishing.
-          - "**📥 Not spam** is the only change the app ever makes in Gmail, and only when you tap it."
+          - "**📥 Not spam** moves the email only when you tap it."
       - title: Troubleshooting
         steps:
           - "**Watcher shows \"Another watcher is handling this mailbox\"**: `make worker` or a second copy of the app is running; stop one."
@@ -123,7 +125,9 @@ steps:
           - Turn **Enabled** on here and press **Save**.
           - Go back to the Gmail step and press **Reconnect Google** so the calendar permission is granted.
         notes:
-          - Until calendar tools are built, availability is simulated from your working hours.
+          - The app reads only when you are busy, never the titles or guests of your events.
+          - "A meeting is booked, and the other person invited, only when you approve the reply that suggests it."
+          - Without the calendar, the assistant never offers a time; it tells the sender you will answer personally.
 
   model:
     title: Model
@@ -165,7 +169,7 @@ steps:
           - Runs are tracked in [MLflow](http://localhost:5000) and traced in [Langfuse](http://localhost:3000); `docs/LANGFUSE.md` lists the metrics to watch.
       - title: Watch how it's doing
         steps:
-          - Open **Visualizations** in the side menu for the headline numbers (feedback, triage mix, cost, latency, tokens, warnings).
+          - Open **Tracing** in the side menu for the headline numbers (feedback, triage mix, cost, latency, tokens, warnings).
           - Below them, the full Langfuse UI is embedded; log in once with the Langfuse account from `.env` if it asks.
           - "`docs/LANGFUSE.md` explains every number and what to do when one drifts."
       - title: Give feedback (teaches the assistant)
@@ -176,4 +180,4 @@ steps:
           - The **Feedback** page shows every handled email, its rating and which memory each feedback changed; you can rate there too.
         notes:
           - Feedback is only accepted from your configured chat id.
-          - Set the digest time and turn it on/off in Notifications; **Send ignored digest now** on the Feedback page sends it immediately.
+          - Set the digest time and turn it on/off in Notifications; **Send digest of ignored emails** on the Inbox page sends it immediately.

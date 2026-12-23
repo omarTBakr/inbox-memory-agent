@@ -19,7 +19,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.store.base import BaseStore
 from langgraph.types import Command
 
-from email_assistant.emails import Email
+from email_assistant.emails import Email, is_answerable
 from email_assistant.graph.common import Router, State, agent_system_prompt, respond_request, triage_messages
 from email_assistant.llm import get_chat_model, structured_output_method
 from email_assistant.memory.procedural import Procedures, profile_procedures
@@ -68,6 +68,9 @@ def build_email_graph(
             # enforced here, not only in the prompt: Spam may be phishing, so it is never answered
             result = Router(classification="notify",
                             reasoning=f"{result.reasoning} {get_prompt('triage/spam_guard').compile()}")
+        elif result.classification == "respond" and not is_answerable(state["email_input"], profile.user.email):
+            result = Router(classification="notify",
+                            reasoning=f"{result.reasoning} {get_prompt('triage/auto_guard').compile()}")
         update = {
             "classification": result.classification,
             "triage_reasoning": result.reasoning,

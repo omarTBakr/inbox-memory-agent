@@ -1,4 +1,4 @@
-"""Headline numbers for the Visualizations tab, from the Langfuse metrics API (v2, real-time)."""
+"""Headline numbers for the Tracing tab, from the Langfuse metrics API (v2, real-time)."""
 
 import json
 import time

@@ -3,7 +3,7 @@
 import base64
 import re
 
-from email_assistant.emails import Email, SampleEmail, clean_text
+from email_assistant.emails import Email, ReplyInfo, SampleEmail, clean_text
 from email_assistant.gmail.actions import GMAIL_PREFIX
 from email_assistant.gmail.client import get_service
 from email_assistant.settings import get_settings
@@ -34,6 +34,14 @@ def _body(payload: dict) -> str:
     return clean_text("\n".join(plain) if plain else "\n".join(rich))
 
 
+def _is_automated(headers: dict[str, str]) -> bool:
+    return (
+        "list-id" in headers or "list-unsubscribe" in headers or "x-autoreply" in headers
+        or headers.get("auto-submitted", "no").strip().lower() != "no"
+        or headers.get("precedence", "").strip().lower() in ("bulk", "list", "junk", "auto_reply")
+    )
+
+
 def to_email(message: dict) -> Email:
     headers = {h["name"].lower(): h["value"] for h in message["payload"].get("headers", [])}
     body = _body(message["payload"]) or message.get("snippet", "")
@@ -43,6 +51,13 @@ def to_email(message: dict) -> Email:
         subject=headers.get("subject", ""),
         email_thread=body[: get_settings().gmail_max_body_chars],
         folder="spam" if "SPAM" in message.get("labelIds", []) else "inbox",
+        reply=ReplyInfo(
+            thread_id=message.get("threadId", ""),
+            message_id=headers.get("message-id", ""),
+            references=headers.get("references", ""),
+            reply_to=headers.get("reply-to", ""),
+            automated=_is_automated(headers),
+        ),
     )
 
 

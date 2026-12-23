@@ -1,0 +1,6 @@
+name: notifications/meeting
+type: text
+description: Line of a "responded" notification for the meeting the reply proposes.
+variables: [subject, when]
+config: {}
+template: "📅 Meeting to book: {{subject}}, {{when}}"

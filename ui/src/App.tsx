@@ -1,10 +1,10 @@
-import { Alert, AppShell, Burger, Button, Container, Group, NavLink, Text, Title } from "@mantine/core";
+import { ActionIcon, Alert, AppShell, Burger, Button, Container, Group, NavLink, Text, Title, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconBrain, IconChartBar, IconMail, IconMessageCircle, IconRocket, IconSettings } from "@tabler/icons-react";
+import { IconBrain, IconChartBar, IconInbox, IconMoon, IconRocket, IconSettings, IconSun } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "./api";
-import { FeedbackPage } from "./pages/FeedbackPage";
+import { InboxPage } from "./pages/InboxPage";
 import { MemoryPage } from "./pages/MemoryPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { VisualizationsPage } from "./pages/VisualizationsPage";
@@ -12,19 +12,19 @@ import { SetupPage, type SetupStatus } from "./pages/SetupPage";
 import { confirmLeave } from "./unsaved";
 
 const NAV = [
-  { to: "/setup", label: "Setup", icon: IconRocket },
-  { to: "/feedback", label: "Feedback", icon: IconMessageCircle },
+  { to: "/inbox", label: "Inbox", icon: IconInbox },
   { to: "/memory", label: "Memory", icon: IconBrain },
-  { to: "/visualizations", label: "Visualizations", icon: IconChartBar },
+  { to: "/visualizations", label: "Tracing", icon: IconChartBar },
+  { to: "/setup", label: "Setup", icon: IconRocket },
   { to: "/settings", label: "Settings", icon: IconSettings },
 ];
 
-// "/" opens the first unfinished setup step, or Feedback once setup is done
+// "/" opens the first unfinished setup step, or the Inbox once setup is done
 function Home() {
   const status = useQuery({ queryKey: ["setup-status"], queryFn: () => api.get<SetupStatus>("/setup/status") });
   if (status.isLoading) return null;
   const todo = status.data?.order.find((s) => s !== "review" && !status.data!.steps[s]?.done);
-  return <Navigate to={!status.data ? "/setup" : todo ? `/setup/${todo}` : "/feedback"} replace />;
+  return <Navigate to={!status.data ? "/setup" : todo ? `/setup/${todo}` : "/inbox"} replace />;
 }
 
 function NotFound() {
@@ -37,15 +37,20 @@ function NotFound() {
 
 export function App() {
   const location = useLocation();
+  const { setColorScheme } = useMantineColorScheme();
+  const scheme = useComputedColorScheme("light");
   const [opened, { toggle, close }] = useDisclosure();
   return (
     <AppShell header={{ height: 56 }} navbar={{ width: 200, breakpoint: "sm", collapsed: { mobile: !opened } }} padding="lg">
       <AppShell.Header>
         <Group h="100%" px="md" gap="xs">
           <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
-          <IconMail size={22} />
+          <img src="/favicon.svg" alt="" width={34} height={34} />
           <Title order={4}>Inbox Memory Agent</Title>
-          <Text size="sm" c="dimmed" visibleFrom="sm">long-term memory · LangGraph</Text>
+          <Text size="sm" c="dimmed" visibleFrom="sm">answers email, and learns from you</Text>
+          <ActionIcon ml="auto" variant="default" size="lg" aria-label="Switch between light and dark" onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}>
+            {scheme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+          </ActionIcon>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs" component="nav" aria-label="Main">
@@ -60,7 +65,8 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/setup/:step?" element={<SetupPage />} />
-          <Route path="/feedback" element={<FeedbackPage />} />
+          <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/feedback" element={<Navigate to="/inbox" replace />} />
           <Route path="/memory" element={<MemoryPage />} />
           <Route path="/visualizations" element={<VisualizationsPage />} />
           <Route path="/settings/:section?" element={<SettingsPage />} />

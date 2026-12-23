@@ -1,4 +1,4 @@
-"""Visualizations tab: where the embedded Langfuse lives, and headline numbers from it."""
+"""Tracing tab: where the embedded Langfuse lives, and headline numbers from it."""
 
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool

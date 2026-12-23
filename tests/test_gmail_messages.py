@@ -19,7 +19,8 @@ def test_prefers_plain_text_part():
     }}
     email = to_email(message)
     assert email == {"author": "A <a@x.com>", "to": "me@x.com", "subject": "Hello", "email_thread": "plain body",
-                     "folder": "inbox"}
+                     "folder": "inbox", "reply": {"thread_id": "", "message_id": "", "references": "",
+                                                  "reply_to": "", "automated": False}}
 
 
 def test_falls_back_to_html_as_text():

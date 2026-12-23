@@ -34,7 +34,9 @@ def _query(email: Email) -> str:
 
 def record_example(store: BaseStore, user_id: str, email: Email, label: Classification, source: str) -> str:
     key = _key(email)
-    value = {"email": dict(email), "label": label, "source": source, "recorded_at": datetime.now(UTC).isoformat()}
+    # reply headers are not content: they would only blur the similarity
+    content = {k: v for k, v in email.items() if k != "reply"}
+    value = {"email": content, "label": label, "source": source, "recorded_at": datetime.now(UTC).isoformat()}
     # embed only the email so similarity is about content, not the label
     store.put(episodic_namespace(user_id), key, value, index=["email"])
     return key

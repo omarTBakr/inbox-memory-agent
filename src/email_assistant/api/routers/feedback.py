@@ -1,6 +1,6 @@
 """Feedback on handled emails: list, rate from the UI, send the ignored digest, listener status."""
 
-from typing import get_args
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -41,6 +41,17 @@ async def rate(item_id: str, body: Rating):
     else:
         raise HTTPException(400, "rating must be up, down, label (+label), comment (+comment) or not_spam")
     return {"summary": await run_in_threadpool(fn, *args), "item": await run_in_threadpool(store.get, item_id)}
+
+
+class ReplyDecision(BaseModel):
+    action: Literal["send", "discard"]
+
+
+@router.post("/feedback/{item_id}/reply")
+async def decide_reply(item_id: str, body: ReplyDecision):
+    """Send or discard the reply waiting for approval (same as the Telegram buttons)."""
+    summary = await run_in_threadpool(apply.decide_reply, item_id, body.action)
+    return {"summary": summary, "item": await run_in_threadpool(store.get, item_id)}
 
 
 @router.post("/feedback/digest/send")

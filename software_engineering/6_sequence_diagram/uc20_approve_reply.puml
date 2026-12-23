@@ -1,0 +1,51 @@
+@startuml uc20_approve_reply
+title UC20 - Approve or discard a reply (approval mode "approve")
+autonumber
+actor Owner
+participant "Telegram\nor Inbox page" as TG
+participant "notify_user" as NU
+participant "feedback.apply" as A
+participant "gmail.replies" as R
+database "feedback_items" as FS
+participant "Gmail API" as G
+
+== The reply is saved, not sent ==
+NU -> FS : create(reply, reply_status = creating, live)
+NU -> R : deliver(item_id, mode, warnings)
+R -> G : drafts.list: did an interrupted run already make this draft?
+opt no draft of this item
+  R -> G : drafts.create(thread id, In-Reply-To, References)
+  note right : To comes from Reply-To / From,\nnever from the model
+end
+R -> FS : draft_id, reply_status = waiting
+NU -> TG : reply text + [Send] [Discard]
+
+== The owner decides ==
+alt Send
+  Owner -> TG : tap Send
+  TG -> A : decide_reply(item_id, "send")
+  A -> R : send(item_id)
+  R -> FS : claim: UPDATE ... WHERE reply_status = 'waiting'
+  alt already claimed (second tap)
+    R --> TG : "Reply sent."
+  else claimed: sending
+    R -> G : drafts.send(draft_id)
+    alt sent
+      R -> FS : reply_status = sent
+    else 404
+      R -> FS : gone (sent or deleted in Gmail)
+    else refused (4xx)
+      R -> FS : waiting again
+    else no clear answer
+      R -> FS : unknown: never sent twice,\nthe owner checks the Sent folder
+    end
+    R --> TG : what happened
+  end
+else Discard
+  Owner -> TG : tap Discard
+  TG -> A : decide_reply(item_id, "discard")
+  A -> R : discard(item_id)
+  R -> G : drafts.delete(draft_id)
+  R -> FS : reply_status = discarded
+end
+@enduml

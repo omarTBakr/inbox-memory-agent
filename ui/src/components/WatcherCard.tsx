@@ -61,7 +61,7 @@ export function WatcherCard({ connected }: { connected: boolean }) {
             {s.today && ` · today: ${s.today.done} handled`}
             {s.today?.pending ? `, ${s.today.pending} waiting` : ""}
             {s.today?.errors ? `, ${s.today.errors} failed` : ""}
-            {" · "}<Link to="/feedback">see them on the Feedback page</Link>
+            {" · "}<Link to="/inbox">see them on the Inbox page</Link>
           </Text>
         )}
         <Text size="xs" c="dimmed">
