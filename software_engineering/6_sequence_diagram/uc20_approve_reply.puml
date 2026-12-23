@@ -2,7 +2,7 @@
 title UC20 - Approve or discard a reply (approval mode "approve")
 autonumber
 actor Owner
-participant "Telegram\nor Feedback page" as TG
+participant "Telegram\nor Inbox page" as TG
 participant "notify_user" as NU
 participant "feedback.apply" as A
 participant "gmail.replies" as R

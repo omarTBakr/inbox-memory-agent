@@ -108,7 +108,7 @@ services:
     ports:
       - "127.0.0.1:${LANGFUSE_PORT}:3000"
 
-  # Langfuse UI for embedding in our app's Visualizations tab: only frame-ancestors changes
+  # Langfuse UI for embedding in our app's Tracing tab: only frame-ancestors changes
   # (to LANGFUSE_EMBED_ORIGINS); :3000 keeps Langfuse's own headers
   langfuse-embed:
     image: ${LANGFUSE_EMBED_IMAGE}

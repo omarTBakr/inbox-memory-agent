@@ -1,6 +1,6 @@
 name: notifications/reply_status
 type: text
-description: What happened to a reply, in words. Shown in the notification, the button answer and the Feedback page.
+description: What happened to a reply, in words. Shown in the notification, the button answer and the Inbox page.
 variables: []
 config:
   none: "There is no reply waiting."

@@ -9,7 +9,7 @@ left to right direction
 package "Presentation" {
   class "React UI" as UI <<SPA>> {
     SetupPage, SettingsPage (+History),
-    FeedbackPage, MemoryPage,
+    InboxPage, MemoryPage,
     VisualizationsPage
   }
   class "FastAPI app" as API {

@@ -13,8 +13,8 @@ right thing, is it getting better, and what changed when it got worse?**
 | On/off | `LANGFUSE_ENABLED=true` in `.env` |
 | Environment | `APP_ENV` in `.env` (`development`, `staging`, `production`, ...) on every trace, score and MLflow run |
 
-### Inside the app: Visualizations tab
-The app's **Visualizations** tab (http://localhost:5173/visualizations) shows:
+### Inside the app: Tracing tab
+The app's **Tracing** tab (http://localhost:5173/visualizations) shows:
 - **Headline numbers** for the chosen period and environment, from the Langfuse metrics API:
   feedback score, triage mix, cost, p95 latency, tokens and notification warnings, each with a
   daily sparkline. Clicking a tile opens the matching Langfuse page below.
@@ -38,7 +38,7 @@ becomes one trace, created with a predefined trace id so feedback can find it la
 |---|---|---|
 | Name | `<stage>:<email ref>`, e.g. `04_semantic_episodic_procedural:gmail:1a17910cd032eb0e` | find the run for a specific email |
 | Tags | the stage id | compare stages |
-| Metadata | `email_id` | join with the Feedback page / Postgres `feedback_items` |
+| Metadata | `email_id` | join with the Inbox page / Postgres `feedback_items` |
 
 ### Inside a trace (stage 04)
 ```
@@ -65,7 +65,7 @@ name, token usage and latency are on the generation.
 ### Scores
 | Score | Type | Written by | Meaning |
 |---|---|---|---|
-| `user_feedback` | NUMERIC 1 / 0 | 👍 / 👎 in Telegram or the Feedback page | 1 = right, 0 = wrong; the comment holds the correction ("should be notify") or your text |
+| `user_feedback` | NUMERIC 1 / 0 | 👍 / 👎 in Telegram or the Inbox page | 1 = right, 0 = wrong; the comment holds the correction ("should be notify") or your text |
 | `triage_classification` | CATEGORICAL | `notify_user` | the decision: `ignore`, `notify`, `respond` |
 | `notification_warnings` | NUMERIC count | `notify_user` | schema checks the run failed (reply to an address not in the email, unknown tool, "respond" without a reply); comment lists them |
 
@@ -96,7 +96,7 @@ Langfuse computes a cost for each generation from its model name and token usage
 
 | # | Metric | Where | Healthy | When it's off |
 |---|---|---|---|---|
-| 1 | **Feedback score**: average `user_feedback`, and how many ratings | Scores, or a dashboard widget (below) | ≥ 0.8 average over 7 days | Read the 👎 comments (Scores table, comment column). Several on the same kind of email → check whether the correction reached memory (Feedback page, "Memory changed" column). |
+| 1 | **Feedback score**: average `user_feedback`, and how many ratings | Scores, or a dashboard widget (below) | ≥ 0.8 average over 7 days | Read the 👎 comments (Scores table, comment column). Several on the same kind of email → check whether the correction reached memory (Inbox page, "Memory changed" column). |
 | 2 | **Triage mix**: share of `triage_classification` values | Dashboard widget, grouped by value | Stable week to week; mostly `ignore` for a typical inbox | A jump in `respond` → rules too loose or a procedural rewrite went wrong (check `procedural/*` versions). A jump in `ignore` → important mail at risk; check the ignored digest for 👎. |
 | 3 | **Notification warnings**: traces with `notification_warnings` > 0 | Traces filtered by that score | Always 0 | Open the trace. A reply to an unknown address or an unknown tool means the agent made something up; tighten `prompts/response_agent/system.yml` or teach with feedback. |
 | 4 | **Latency**: p50 / p95 per trace; triage generation latency | Traces list (latency column), dashboard | Local `gemma4:e4b`: triage ~5–10 s, a reply ~15–40 s | p95 well above that: model too large for the GPU, `LLM_NUM_CTX` too big, or reasoning switched on. |

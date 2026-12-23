@@ -114,7 +114,7 @@ function RulesTab() {
     <Stack>
       <Text c="dimmed" size="sm">
         Procedures are the rules the assistant follows. They start from your profile and are rewritten when you
-        explain on Telegram or on the Feedback page what it should do differently.
+        explain on Telegram or on the Inbox page what it should do differently.
       </Text>
       {procedures.isLoading && <Loader />}
       {procedures.error && (

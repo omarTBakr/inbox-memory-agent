@@ -75,7 +75,15 @@ export function VisualizationsPage() {
     queryFn: () => api.get<Kpis>(`/visualizations/kpis?days=${days}&environment=${environment}`),
   });
   const c = config.data;
-  if (c && !c.enabled) return <Alert>Langfuse is disabled (LANGFUSE_ENABLED=false).</Alert>;
+  if (c && !c.enabled) return (
+    <Stack>
+      <Title order={2}>Tracing</Title>
+      <Alert title="Langfuse is off">
+        Every model call, its cost and your feedback are recorded once it runs: set <code>LANGFUSE_ENABLED=true</code> in
+        <code> .env</code>, start it with <code>make up</code>, and restart the app.
+      </Alert>
+    </Stack>
+  );
   const k = kpis.data?.kpis ?? {};
   const loading = kpis.isLoading;
   const fb = k.feedback;
@@ -83,7 +91,7 @@ export function VisualizationsPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Visualizations</Title>
+        <Title order={2}>Tracing</Title>
         <Group>
           <SegmentedControl size="xs" value={days} onChange={setDays}
                             data={(c?.periods ?? [7]).map((d) => ({ value: String(d), label: `${d} days` }))} />

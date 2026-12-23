@@ -94,7 +94,7 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 
 > Only emails that arrive after you switch it on are handled. After a restart it continues where it stopped, without a second draft.  
 > It runs while the app runs. `make worker` runs the same watcher without the UI; only one of them works at a time.  
-> Replies are saved as Gmail drafts in the same conversation. **Approval mode** decides the rest: `approve` (sent when you tap **Send** in Telegram or on the Feedback page), `draft_only` (you send it from Gmail) or `auto_send` (sent directly unless a check raised a warning).  
+> Replies are saved as Gmail drafts in the same conversation. **Approval mode** decides the rest: `approve` (sent when you tap **Send** in Telegram or on the Inbox page), `draft_only` (you send it from Gmail) or `auto_send` (sent directly unless a check raised a warning).  
 > Mailing lists, no-reply addresses and automatic emails are never answered.  
 > Handled emails get the label in `Processed label`; leave it empty for none.  
 
@@ -166,7 +166,7 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 
 ### Watch how it's doing
 
-1. Open **Visualizations** in the side menu for the headline numbers (feedback, triage mix, cost, latency, tokens, warnings).
+1. Open **Tracing** in the side menu for the headline numbers (feedback, triage mix, cost, latency, tokens, warnings).
 2. Below them, the full Langfuse UI is embedded; log in once with the Langfuse account from `.env` if it asks.
 3. `docs/LANGFUSE.md` explains every number and what to do when one drifts.
 
@@ -178,4 +178,4 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 4. The **Feedback** page shows every handled email, its rating and which memory each feedback changed; you can rate there too.
 
 > Feedback is only accepted from your configured chat id.  
-> Set the digest time and turn it on/off in Notifications; **Send ignored digest now** on the Feedback page sends it immediately.
+> Set the digest time and turn it on/off in Notifications; **Send digest of ignored emails** on the Inbox page sends it immediately.

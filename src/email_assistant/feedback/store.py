@@ -128,7 +128,8 @@ def recent(limit: int, offset: int = 0) -> list[dict]:
     with _connect() as conn:
         return conn.execute(
             "SELECT id, created_at, stage, email_ref, email, classification, reasoning, notification, "
-            "rating, corrected_label, comment, applied, digest_sent, trace_id, moved_to_inbox, reply, reply_status, meeting, event_id FROM feedback_items "
+            "rating, corrected_label, comment, applied, digest_sent, trace_id, moved_to_inbox, reply, reply_status, meeting, "
+            "event_id, trajectory FROM feedback_items "
             "WHERE user_id = %s ORDER BY created_at DESC LIMIT %s OFFSET %s",
             (get_settings().app_user_id, limit, offset),
         ).fetchall()

@@ -170,7 +170,7 @@ class GmailConfig(BaseModel):
 
     approval_mode: Literal["draft_only", "approve", "auto_send"] = Field(
         "approve",
-        description="approve: saved as a Gmail draft, sent when you tap Send in Telegram or on the Feedback page; "
+        description="approve: saved as a Gmail draft, sent when you tap Send in Telegram or on the Inbox page; "
         "draft_only: you send the draft from Gmail; auto_send: sent directly unless a check raised a warning",
         json_schema_extra=ui(required=True),
     )

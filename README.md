@@ -50,7 +50,7 @@ until a section is saved, `config/user_profile.yml` and `.env` are used. `make c
 | **Setup** | the wizard above; `/` opens the first unfinished step (or Feedback once setup is done) |
 | **Feedback** | every handled email: 👍 / 👎, correct the label, explain what should change, Not spam (same as the Telegram buttons) |
 | **Memory** | **Facts** (semantic) and **Labelled examples** (episodic): browse, search by meaning, forget one. **Rules** (procedural): the live triage rules and reply instructions, every learned version with a word diff and the feedback behind it, *Reset to profile* |
-| **Visualizations** | KPI tiles from Langfuse (feedback, triage mix, cost, latency, tokens, warnings) and the Langfuse UI embedded |
+| **Tracing** | KPI tiles from Langfuse (feedback, triage mix, cost, latency, tokens, warnings) and the Langfuse UI embedded |
 | **Settings** | the same sections as Setup; each saved section has a **History** of its versions (fields changed, *Load into form*) |
 
 Forms warn before unsaved changes are lost (leaving the page, switching steps or tabs, closing the tab).

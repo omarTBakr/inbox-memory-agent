@@ -26,7 +26,7 @@ tones:
 meeting_minutes: [15, 30, 45, 60, 90]
 buffer_minutes: [0, 5, 10, 15, 30]
 
-# Visualizations tab: periods offered, and Langfuse pages ({project} = LANGFUSE_INIT_PROJECT_ID)
+# Tracing tab: periods offered, and Langfuse pages ({project} = LANGFUSE_INIT_PROJECT_ID)
 visualization_periods: [7, 30, 90]
 langfuse_pages:
   traces: /project/{project}/traces
