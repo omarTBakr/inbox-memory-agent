@@ -1,0 +1,40 @@
+@startuml uc21_book_meeting
+title UC21 - Suggest a meeting and book it after approval
+autonumber
+actor Owner
+participant "Reply agent" as RA
+participant "email_tools" as T
+participant "gcal" as C
+participant "Google Calendar" as GC
+participant "gmail.replies" as R
+participant "Gmail API" as G
+
+RA -> T : check_calendar_availability("2026-12-29", 45)
+T -> C : available(profile, day, minutes)
+C -> GC : freebusy.query (busy times only)
+alt calendar off, no permission or error
+  C --> T : CalendarError
+  T --> RA : "No times are available ... escalate"
+  RA -> RA : holding reply, no time offered
+else busy times read
+  C -> C : working hours - busy times\n- buffer - no-meeting rules - past
+  T --> RA : free start times
+  opt one time fits
+    RA -> T : schedule_meeting(subject, day, start_time)
+    T -> C : available(...)
+    T --> RA : "Proposed ... not booked yet"
+  end
+  RA -> R : reply saved as a draft, meeting stored with it
+  Owner -> R : Send
+  R -> C : still_free(meeting)
+  C -> GC : freebusy.query
+  alt taken meanwhile
+    R --> Owner : not sent, the time is no longer free
+  else free
+    R -> G : drafts.send
+    R -> C : book(meeting)
+    C -> GC : events.insert (invites the sender)
+    R --> Owner : "Reply sent. The meeting is in your calendar"
+  end
+end
+@enduml
