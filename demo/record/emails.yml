@@ -1,0 +1,42 @@
+# Invented people and companies: every address uses a domain reserved for examples.
+owner:
+  name: Omar
+  full_name: Omar Bakr
+  email: omar@example.com
+  role: AI engineer
+  organization: ""
+  timezone: Africa/Cairo
+  user_profile_background: AI engineer building LLM applications.
+
+emails:
+  newsletter:
+    from: Deals Weekly <news@deals.example>
+    subject: 40% off everything this weekend
+    body: "Our biggest sale of the year ends on Sunday. Shop now."
+    headers: {List_Unsubscribe: "<mailto:off@deals.example>"}
+  meeting:
+    from: Tom Jones <tom.jones@example.org>
+    subject: Quick sync on the memory design?
+    body: |
+      Hi Omar,
+
+      Does {day} at 14:00 work for a 30 minute call about the memory design?
+
+      Tom
+  invoice:
+    from: Sara Ali <sara.ali@example.net>
+    subject: Invoice 1042 needs your approval
+    body: |
+      Hi Omar,
+
+      Could you approve the attached invoice of 4,000 USD today?
+
+      Sara
+  build_1:
+    from: CI Bot <ci@builds.example>
+    subject: Nightly build finished with 2 warnings
+    body: "The nightly build of the search service finished. 2 warnings, 0 errors, 418 tests passed."
+  build_2:
+    from: CI Bot <ci@builds.example>
+    subject: Nightly build finished with 1 warning
+    body: "The nightly build of the billing service finished. 1 warning, 0 errors, 352 tests passed."
