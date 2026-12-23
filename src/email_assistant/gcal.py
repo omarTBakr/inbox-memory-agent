@@ -90,20 +90,26 @@ def _overlaps(a: Interval, b: Interval) -> bool:
     return a0 < b1 and b0 < a1
 
 
+def fits(profile: Profile, start: datetime, minutes: int, busy: list[Interval], after: datetime) -> bool:
+    """Can a meeting of `minutes` start at `start`: working hours, rules, busy times with the buffer around them."""
+    hours, zone, day = profile.user.working_hours, user_zone(profile), start.date()
+    end, buffer = start + timedelta(minutes=minutes), timedelta(minutes=profile.scheduling.buffer_minutes)
+    return (
+        day.weekday() in {DAYS.index(d[:3].lower()) for d in hours.days}
+        and start > after and start >= _at(day, hours.start, zone) and end <= _at(day, hours.end, zone)
+        and not any(_overlaps((start, end), b) for b in blocked(profile, day))
+        and not any(_overlaps((start - buffer, end + buffer), b) for b in busy)
+    )
+
+
 def free_slots(profile: Profile, day: date, minutes: int, busy: list[Interval], after: datetime) -> list[datetime]:
-    """Start times on `day` for a meeting of `minutes`, leaving the buffer around busy times."""
+    """Start times to offer on `day`: one meeting plus the buffer apart."""
     hours, zone = profile.user.working_hours, user_zone(profile)
-    if day.weekday() not in {DAYS.index(d[:3].lower()) for d in hours.days}:
-        return []
-    length, buffer = timedelta(minutes=minutes), timedelta(minutes=profile.scheduling.buffer_minutes)
     start, end, slots = _at(day, hours.start, zone), _at(day, hours.end, zone), []
-    never = blocked(profile, day)
-    while start + length <= end:
-        slot = (start, start + length)
-        if start > after and not any(_overlaps(slot, b) for b in never) \
-                and not any(_overlaps((start - buffer, start + length + buffer), b) for b in busy):
+    while start < end:
+        if fits(profile, start, minutes, busy, after):
             slots.append(start)
-        start += length + buffer
+        start += timedelta(minutes=minutes + profile.scheduling.buffer_minutes)
     return slots
 
 
@@ -136,12 +142,11 @@ def busy(start: datetime, end: datetime) -> list[Interval]:
         raise CalendarError(f"Google Calendar could not be read: {type(e).__name__}") from e
 
 
-def available(profile: Profile, day: date, minutes: int) -> list[datetime]:
-    """Free start times on a day, checked against the real calendar."""
+def busy_on(profile: Profile, day: date) -> list[Interval]:
+    """Busy times of one of the user's days, from the real calendar."""
     zone = user_zone(profile)
     margin = timedelta(minutes=profile.scheduling.buffer_minutes)
-    taken = busy(_at(day, "00:00", zone) - margin, _at(day + timedelta(days=1), "00:00", zone) + margin)
-    return free_slots(profile, day, minutes, taken, after=now(profile))
+    return busy(_at(day, "00:00", zone) - margin, _at(day + timedelta(days=1), "00:00", zone) + margin)
 
 
 def still_free(meeting: Meeting) -> bool:

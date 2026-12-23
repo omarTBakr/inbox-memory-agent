@@ -60,7 +60,9 @@ class replies <<module>> {
 }
 class gcal <<module>> {
   +resolve_day(text, today): date
-  +available(profile, day, minutes): list[datetime]
+  +busy_on(profile, day): list[Interval]
+  +fits(profile, start, minutes, busy, after): bool
+  +free_slots(profile, day, minutes, busy, after)
   +still_free(meeting): bool
   +book(meeting): str
 }

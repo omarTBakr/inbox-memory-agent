@@ -29,10 +29,8 @@ def _is_real(config: RunnableConfig | None) -> bool:
     return str(((config or {}).get("configurable") or {}).get("email_ref", "")).startswith("gmail:")
 
 
-def _slots(profile: Profile, day, minutes: int, config: RunnableConfig | None) -> list[str]:
-    slots = (gcal.available(profile, day, minutes) if _is_real(config)
-             else gcal.free_slots(profile, day, minutes, [], after=gcal.now(profile)))
-    return [s.strftime("%H:%M") for s in slots]
+def _busy(profile: Profile, day, config: RunnableConfig | None) -> list[gcal.Interval]:
+    return gcal.busy_on(profile, day) if _is_real(config) else []
 
 
 def email_tools(profile: Profile) -> list[BaseTool]:
@@ -47,20 +45,25 @@ def email_tools(profile: Profile) -> list[BaseTool]:
     @tool(SCHEDULE_MEETING)
     def schedule_meeting(subject: str, day: str, start_time: str, config: RunnableConfig,
                          duration_minutes: int = default_minutes) -> str:
-        """Propose a meeting with the sender on a day (YYYY-MM-DD) at a start time (HH:MM) returned by
-        check_calendar_availability."""
+        """Propose a meeting with the sender on a day (YYYY-MM-DD) at a start time (HH:MM):
+        the time the sender asked for, or one returned by check_calendar_availability. Says if it is not free."""
         today = gcal.now(profile).date()
         date = gcal.resolve_day(day, today)
         if not date:
             return unknown_day.format(day=day, today=today)
         try:
-            free = _slots(profile, date, duration_minutes, config)
+            start = datetime.combine(date, datetime.strptime(start_time, "%H:%M").time(), gcal.user_zone(profile))
+        except ValueError:
+            return f"Unknown time {start_time!r}: use HH:MM."
+        try:
+            busy = _busy(profile, date, config)
         except gcal.CalendarError as e:
             return NO_CALENDAR.format(reason=e, name=profile.user.name)
-        if start_time not in free:
+        if not gcal.fits(profile, start, duration_minutes, busy, gcal.now(profile)):
+            free = [f"{s:%H:%M}" for s in gcal.free_slots(profile, date, duration_minutes, busy, gcal.now(profile))]
             return f"Not possible: {start_time} is not free on {date}. Free start times: {', '.join(free) or 'none'}."
         return (f"{PROPOSED} '{subject}' on {date:%A} {date} {start_time}, {duration_minutes} minutes "
-                f"({profile.user.timezone}). It is not booked yet: say you suggest this time.")
+                f"({profile.user.timezone}). The time is free. Say it works or suggest it; the invitation follows the reply.")
 
     @tool(CHECK_CALENDAR)
     def check_calendar_availability(day: str, config: RunnableConfig, duration_minutes: int = default_minutes) -> str:
@@ -70,9 +73,10 @@ def email_tools(profile: Profile) -> list[BaseTool]:
         if not date:
             return unknown_day.format(day=day, today=today)
         try:
-            free = _slots(profile, date, duration_minutes, config)
+            busy = _busy(profile, date, config)
         except gcal.CalendarError as e:
             return NO_CALENDAR.format(reason=e, name=profile.user.name)
+        free = [f"{s:%H:%M}" for s in gcal.free_slots(profile, date, duration_minutes, busy, gcal.now(profile))]
         if not free:
             days = ", ".join(profile.user.working_hours.days)
             return f"No free time on {date:%A} {date}. Working days: {days}. Try another day."

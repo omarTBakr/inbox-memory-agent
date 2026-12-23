@@ -19,7 +19,7 @@ from email_assistant.feedback import store as feedback_store
 from email_assistant.gmail import replies
 from email_assistant.graph.baseline import build_email_graph
 from email_assistant.graph.common import State, trajectory
-from email_assistant.graph.react_agent import build_react_agent
+from email_assistant.graph.react_agent import build_react_agent, times_in
 from email_assistant.memory import procedural
 from email_assistant.memory.episodic import triage_examples
 from email_assistant.memory.semantic import semantic_memory_tools
@@ -68,6 +68,8 @@ def build_graph(profile: Profile | None = None, store: BaseStore | None = None):
         written = getattr(notification, "replies", []) if record["live"] and state["email_input"].get("reply") else []
         if written:
             meeting = proposed_meeting(state.get("messages", []), profile, attendee=written[-1].to)
+            if meeting and f"{meeting.start:%H:%M}" not in times_in(written[-1].content):
+                meeting = None  # the reply went another way (e.g. a holding reply): nothing to book
             record |= {"reply": written[-1].model_dump(), "reply_status": "creating",
                        "meeting": meeting.model_dump(mode="json") if meeting else None}
         feedback_store.create(item_id, **record)

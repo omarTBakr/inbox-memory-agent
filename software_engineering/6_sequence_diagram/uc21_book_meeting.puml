@@ -10,7 +10,7 @@ participant "gmail.replies" as R
 participant "Gmail API" as G
 
 RA -> T : check_calendar_availability("2026-12-29", 45)
-T -> C : available(profile, day, minutes)
+T -> C : busy_on(profile, day)
 C -> GC : freebusy.query (busy times only)
 alt calendar off, no permission or error
   C --> T : CalendarError
@@ -19,9 +19,9 @@ alt calendar off, no permission or error
 else busy times read
   C -> C : working hours - busy times\n- buffer - no-meeting rules - past
   T --> RA : free start times
-  opt one time fits
+  opt the sender's time, or one free time, fits
     RA -> T : schedule_meeting(subject, day, start_time)
-    T -> C : available(...)
+    T -> C : fits(start, minutes): free, in working hours?
     T --> RA : "Proposed ... not booked yet"
   end
   RA -> R : reply saved as a draft, meeting stored with it

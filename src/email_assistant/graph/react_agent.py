@@ -119,10 +119,10 @@ _TIME = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|AM|PM)\b|\b(\d{1,2}):(\d{
 
 def unchecked_times(body: str, calendar: str) -> list[str]:
     """Times a reply mentions that the calendar tools never returned (e.g. copied from the email)."""
-    return sorted(_times(body) - _times(calendar))
+    return sorted(times_in(body) - times_in(calendar))
 
 
-def _times(text: str) -> set[str]:
+def times_in(text: str) -> set[str]:
     """Times in a text, normalised to HH:MM (24h)."""
     found = set()
     for h12, m12, ampm, h24, m24 in _TIME.findall(text or ""):
@@ -149,7 +149,7 @@ def check_draft(draft: Draft, email: Email, profile: Profile, observations: str)
         issues.append("The reply contains a placeholder or markup; write the final text.")
     if _INTERNAL.search(draft.body):
         issues.append("The reply mentions internal notes (sources, context, tool results); remove them.")
-    unsupported = _times(draft.body) - _times(email["email_thread"]) - _times(observations)
+    unsupported = times_in(draft.body) - times_in(email["email_thread"]) - times_in(observations)
     if unsupported:
         issues.append(f"Times {sorted(unsupported)} were not returned by the calendar or written in the email.")
     if draft.language.lower()[:2] not in [lang.lower()[:2] for lang in profile.user.languages]:

@@ -213,6 +213,19 @@ def test_a_new_email_becomes_one_waiting_draft(mailbox, monkeypatch):
     assert "assistant/processed" in mailbox.label_names
 
 
+@pytest.mark.parametrize("body, booked", [("Does 14:00 suit you?", True), ("Does 2 pm suit you?", True),
+                                          ("I will get back to you.", False)])
+def test_a_meeting_is_kept_only_if_the_reply_names_its_time(mailbox, monkeypatch, body, booked):
+    args = {"subject": "Sync", "day": "2030-01-08", "start_time": "14:00", "duration_minutes": 30}
+    steps = [AIMessage(content="", tool_calls=[{"name": "schedule_meeting", "args": args, "id": "s"}]),
+             ToolMessage(content="Proposed 'Sync' on 2030-01-08 14:00", tool_call_id="s", name="schedule_meeting")]
+    _stage(monkeypatch, body, [], extra=steps)
+    watcher.check_once()
+    mailbox.receive("Tom <tom@x.com>", "Sync?", "At 14:00?")
+    watcher.check_once()
+    assert bool(store.live("gmail:m1")["meeting"]) is booked
+
+
 def test_a_run_that_stopped_halfway_is_finished_without_a_second_draft(mailbox, monkeypatch):
     runs = []
     _stage(monkeypatch, "Hello", runs)

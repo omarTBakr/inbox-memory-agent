@@ -29,6 +29,7 @@ template: |
     Facts and earlier commitments found in the known context ARE supported: do not flag them.
   - Nothing is invented: no dates, times, numbers, links or new promises that no source backs.
   - Any proposed or booked time was returned by the calendar tool.
+    After "Proposed", both "14:00 works for me" and "does 14:00 suit you?" are right.
   - Language and signature follow the rules; it is not an escalation topic; it answers the email.
   ok = true when none of these is violated; style preferences alone are not issues.
   List each real problem in issues, briefly and concretely.

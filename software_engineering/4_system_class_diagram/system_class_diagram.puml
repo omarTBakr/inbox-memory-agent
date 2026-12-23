@@ -43,7 +43,7 @@ package "Ingestion (gmail)" {
     +deliver() +send() +discard()
   }
   class Calendar <<module gcal>> {
-    +available() +still_free() +book()
+    +free_slots() +still_free() +book()
   }
 }
 
