@@ -14,7 +14,8 @@ def _format_call(call: dict) -> str:
     return f"{call['name']}({', '.join(f'{k}={v!r}' for k, v in call['args'].items())})"
 
 
-def run_stage(stage: str, graph, profile: Profile, samples: list[SampleEmail] | None = None) -> list[dict]:
+def run_stage(stage: str, graph, profile: Profile, samples: list[SampleEmail] | None = None,
+              live: bool = False) -> list[dict]:
     samples = samples or load_sample_emails()
     rows = []
     with stage_run(stage, n_emails=len(samples), user_id=profile.user.id) as mlflow_run:
@@ -29,6 +30,7 @@ def run_stage(stage: str, graph, profile: Profile, samples: list[SampleEmail] | 
                     "stage": stage,
                     "email_ref": sample.id,
                     "trace_id": trace_id,
+                    "live": live,
                     "mlflow_run_id": mlflow_run.info.run_id if mlflow_run else None,
                 },
             }
@@ -87,12 +89,15 @@ def run_stage(stage: str, graph, profile: Profile, samples: list[SampleEmail] | 
     return rows
 
 
-def run(stage_id: str, samples: list[SampleEmail] | None = None) -> list[dict]:
-    """Build the stage's graph (with the Postgres store if it needs one) and run the emails."""
+def run(stage_id: str, samples: list[SampleEmail] | None = None, live: bool = False) -> list[dict]:
+    """Build the stage's graph (with the Postgres store if it needs one) and run the emails.
+
+    live: replies become Gmail drafts (the watcher). Otherwise nothing outside the app changes.
+    """
     stage = STAGES[stage_id]
     profile = load_profile()
     with get_store() if stage.uses_store else nullcontext() as store:
-        return run_stage(stage.id, stage.build_graph(profile, store), profile, samples)
+        return run_stage(stage.id, stage.build_graph(profile, store), profile, samples, live)
 
 
 if __name__ == "__main__":

@@ -169,8 +169,9 @@ class GmailConfig(BaseModel):
     """How the assistant works with your inbox."""
 
     approval_mode: Literal["draft_only", "approve", "auto_send"] = Field(
-        "draft_only",
-        description="draft_only: replies saved as Gmail drafts; approve: you confirm each reply; auto_send: sent directly",
+        "approve",
+        description="approve: saved as a Gmail draft, sent when you tap Send in Telegram or on the Feedback page; "
+        "draft_only: you send the draft from Gmail; auto_send: sent directly unless a check raised a warning",
         json_schema_extra=ui(required=True),
     )
     auto_trigger: bool = Field(

@@ -57,11 +57,13 @@ def test_internal_notes_must_not_reach_the_recipient():
     assert any("internal notes" in i for i in check_draft(_draft(body=body), EMAIL, PROFILE, ""))
 
 
-def test_schedule_meeting_books_only_free_slots():
-    from email_assistant.tools.email_tools import _free_slots, email_tools
+def test_a_meeting_is_proposed_only_in_a_free_slot():
+    from email_assistant import gcal
+    from email_assistant.tools.email_tools import email_tools
 
     schedule = next(t for t in email_tools(PROFILE) if t.name == "schedule_meeting")
-    free = _free_slots(PROFILE)[0]
-    args = {"attendees": ["tom.jones@company.com"], "subject": "Sync", "duration_minutes": 30, "preferred_day": "Tuesday"}
-    assert schedule.invoke(args | {"start_time": free}).startswith(f"Booked 'Sync' on Tuesday {free}-")
-    assert schedule.invoke(args | {"start_time": "03:00"}).startswith("Not booked")
+    day = gcal.resolve_day("Tuesday", gcal.now(PROFILE).date())
+    args = {"subject": "Sync", "duration_minutes": 30, "day": "Tuesday"}
+    assert schedule.invoke(args | {"start_time": "09:00"}).startswith(f"Proposed 'Sync' on Tuesday {day} 09:00")
+    assert schedule.invoke(args | {"start_time": "03:00"}).startswith("Not possible")
+    assert "config" not in schedule.args

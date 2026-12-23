@@ -1,0 +1,24 @@
+name: notifications/reply_status
+type: text
+description: What happened to a reply, in words. Shown in the notification, the button answer and the Feedback page.
+variables: []
+config:
+  none: "There is no reply waiting."
+  simulated: "Sample email or preview: nothing was saved or sent."
+  creating: "The draft is being saved."
+  waiting: "Waiting for you: nothing is sent until you tap Send."
+  draft: "Saved as a draft in Gmail. Send it from there."
+  sending: "The reply is being sent."
+  sent: "Reply sent."
+  discarding: "The draft is being deleted."
+  discarded: "Draft deleted. Nothing was sent."
+  failed: "The draft could not be saved in Gmail. Nothing was sent."
+  gone: "The draft is no longer in Gmail: it was sent or deleted there."
+  unknown: "Gmail did not answer. Check your Sent folder before trying again."
+  taken: "Not sent: the proposed time is no longer free. Edit the reply in Gmail or discard it."
+  not_sent: "Not sent. You can try again."
+  not_discarded: "The draft could not be deleted. You can try again."
+  draft_meeting: "The meeting is not booked: add it to your calendar yourself after sending."
+  booked: "The meeting is in your calendar and the invitation was sent."
+  not_booked: "The meeting could not be booked: add it to your calendar yourself."
+template: ""

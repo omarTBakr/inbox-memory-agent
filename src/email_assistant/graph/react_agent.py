@@ -24,8 +24,8 @@ from langgraph.graph import END, START, StateGraph, add_messages
 from pydantic import BaseModel, Field, create_model, model_validator
 from typing_extensions import NotRequired, TypedDict
 
-from email_assistant.emails import Email
-from email_assistant.graph.common import email_prompt
+from email_assistant.emails import Email, reply_address
+from email_assistant.graph.common import email_prompt, today
 from email_assistant.llm import get_chat_model, structured_output_method
 from email_assistant.memory.store import USER_ID_KEY, namespace
 from email_assistant.notifications.schemas import addresses, email_addresses
@@ -117,6 +117,11 @@ _INTERNAL = re.compile(r"\(\s*source\s*:|known context|tool result|observation:"
 _TIME = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|AM|PM)\b|\b(\d{1,2}):(\d{2})\b")
 
 
+def unchecked_times(body: str, calendar: str) -> list[str]:
+    """Times a reply mentions that the calendar tools never returned (e.g. copied from the email)."""
+    return sorted(_times(body) - _times(calendar))
+
+
 def _times(text: str) -> set[str]:
     """Times in a text, normalised to HH:MM (24h)."""
     found = set()
@@ -189,6 +194,7 @@ def build_react_agent(profile: Profile, tools: list[BaseTool], procedures):
             full_name=u.full_name,
             languages=", ".join(u.languages),
             timezone=u.timezone,
+            today=today(profile),
             working_days=", ".join(u.working_hours.days),
             working_hours=f"{u.working_hours.start}-{u.working_hours.end}",
             buffer_minutes=sched.buffer_minutes,
@@ -244,7 +250,8 @@ def build_react_agent(profile: Profile, tools: list[BaseTool], procedures):
             rules=rules(config), email=_email_text(state["email_input"]), context=state["context"],
             scratchpad=_scratchpad(state["scratchpad"]),
         )
-        return {"draft": drafter.invoke(prompt).model_dump()}
+        draft = drafter.invoke(prompt).model_dump()
+        return {"draft": {**draft, "to": reply_address(state["email_input"])}}  # never the model's choice
 
     def review(state: ReactState, config: RunnableConfig) -> dict:
         draft = Draft.model_validate(state["draft"])
@@ -272,7 +279,12 @@ def build_react_agent(profile: Profile, tools: list[BaseTool], procedures):
         reply = holder.invoke(get_prompt("response_agent/react_holding").compile(
             rules=rules(config), email=_email_text(state["email_input"]), reason=reason,
         ))
-        return {"draft": reply.model_dump(), "escalation": reason}
+        # same checks as a normal reply; a fixed text replaces one that fails them
+        draft = Draft(**{**reply.model_dump(), "to": reply_address(state["email_input"])})
+        if check_draft(draft, state["email_input"], profile, ""):
+            draft.body = get_prompt("response_agent/holding_fallback").compile(
+                name=profile.user.name, signature=profile.writing_style.signature.strip()).strip()
+        return {"draft": draft.model_dump(), "escalation": reason}
 
     def send(state: ReactState, config: RunnableConfig) -> dict:
         draft = state["draft"]

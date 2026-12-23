@@ -92,9 +92,11 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 2. Send yourself a test email; within the check interval (`Poll seconds`) it appears in the list with its decision, and a Telegram message arrives if notifications are on.
 3. Press **Check now** to check immediately instead of waiting.
 
-> Only emails that arrive after you switch it on are handled, each exactly once (also after a restart).  
+> Only emails that arrive after you switch it on are handled. After a restart it continues where it stopped, without a second draft.  
 > It runs while the app runs. `make worker` runs the same watcher without the UI; only one of them works at a time.  
-> Nothing is changed in Gmail; what happens to replies depends on the **Approval mode**.  
+> Replies are saved as Gmail drafts in the same conversation. **Approval mode** decides the rest: `approve` (sent when you tap **Send** in Telegram or on the Feedback page), `draft_only` (you send it from Gmail) or `auto_send` (sent directly unless a check raised a warning).  
+> Mailing lists, no-reply addresses and automatic emails are never answered.  
+> Handled emails get the label in `Processed label`; leave it empty for none.  
 
 ### 6 · Include the Spam folder (optional)
 
@@ -103,7 +105,7 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 3. If it is genuine, tap **📥 Not spam**; the email moves to your Inbox and similar emails will be reported next time.
 
 > Spam emails are never answered, whatever the triage decides; Spam is often phishing.  
-> **📥 Not spam** is the only change the app ever makes in Gmail, and only when you tap it.  
+> **📥 Not spam** moves the email only when you tap it.  
 
 ### Troubleshooting
 
@@ -121,7 +123,9 @@ The setup wizard (http://localhost:5173/setup) walks through these steps in orde
 2. Turn **Enabled** on here and press **Save**.
 3. Go back to the Gmail step and press **Reconnect Google** so the calendar permission is granted.
 
-> Until calendar tools are built, availability is simulated from your working hours.  
+> The app reads only when you are busy, never the titles or guests of your events.  
+> A meeting is booked, and the other person invited, only when you approve the reply that suggests it.  
+> Without the calendar, the assistant never offers a time; it tells the sender you will answer personally.  
 
 ## 6. Model
 

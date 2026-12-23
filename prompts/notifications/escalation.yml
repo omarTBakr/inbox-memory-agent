@@ -6,4 +6,4 @@ config: {}
 template: |
 
   🙋 Needs your decision: {{reason}}
-  (A holding reply was sent; nothing was decided for you.)
+  (The reply below only says you will get back to them; nothing was decided for you.)

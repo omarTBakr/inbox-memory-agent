@@ -48,6 +48,10 @@ telegram_buttons:
   down: "👎"
   why: "✍️ feedback"
   why_short: "✍️"
+  send: "✅ Send"
+  discard: "🗑 Discard"
+  reply_sent: "✓ Sent"
+  reply_discarded: "✓ Discarded"
   not_spam: "📥 Not spam"
   not_spam_done: "✓ in Inbox"
 

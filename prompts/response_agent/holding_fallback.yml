@@ -1,0 +1,11 @@
+name: response_agent/holding_fallback
+type: text
+description: Fixed holding reply, used when the one the model wrote does not pass the checks.
+variables: [name, signature]
+config: {}
+template: |
+  Hello,
+
+  Thank you for your email. {{name}} will get back to you personally.
+
+  {{signature}}

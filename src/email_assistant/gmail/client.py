@@ -26,6 +26,33 @@ def scopes() -> list[str]:
     return config_store.section("gmail").scopes + (calendar.scopes if calendar.enabled else [])
 
 
+def _token() -> str:
+    token = config_store.secret("gmail", "token")
+    if not token:
+        s = get_settings()
+        path = s.path(s.gmail_token_path)
+        if not path.exists():
+            raise RuntimeError("Gmail is not connected")
+        token = path.read_text()
+    return token
+
+
+def _token_json(creds) -> str:
+    """The token with the permissions Google really granted (the user can untick some)."""
+    data = json.loads(creds.to_json())
+    data["scopes"] = list(getattr(creds, "granted_scopes", None) or creds.scopes or [])
+    return json.dumps(data)
+
+
+def has_calendar_access() -> bool:
+    try:
+        granted = set(json.loads(_token()).get("scopes") or [])
+    except RuntimeError:
+        return False
+    full = "https://www.googleapis.com/auth/calendar"
+    return full in granted or {f"{full}.freebusy", f"{full}.events"} <= granted
+
+
 def client_config() -> dict:
     saved = config_store.secret("gmail", "client_config")
     if saved:
@@ -62,8 +89,10 @@ def finish_oauth(state: str, code: str) -> None:
         raise ValueError("Unknown or expired OAuth state; start the connection again")
     if urlparse(get_settings().google_oauth_redirect_url).hostname in ("localhost", "127.0.0.1"):
         os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"  # http is fine for a loopback redirect
+    # Google also returns permissions granted earlier, which oauthlib would treat as an error
+    os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
     flow.fetch_token(code=code)
-    config_store.set_secret("gmail", "token", flow.credentials.to_json())
+    config_store.set_secret("gmail", "token", _token_json(flow.credentials))
 
 
 def disconnect() -> None:
@@ -73,19 +102,15 @@ def disconnect() -> None:
 def authorize() -> None:
     """CLI alternative: browser OAuth via a temporary local server."""
     flow = InstalledAppFlow.from_client_config(client_config(), scopes())
+    os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
     creds = flow.run_local_server(port=0)
-    config_store.set_secret("gmail", "token", creds.to_json())
+    config_store.set_secret("gmail", "token", _token_json(creds))
 
 
 def _credentials() -> Credentials:
-    token = config_store.secret("gmail", "token")
-    if not token:
-        s = get_settings()
-        path = s.path(s.gmail_token_path)
-        if not path.exists():
-            raise RuntimeError("Gmail is not connected")
-        token = path.read_text()
-    creds = Credentials.from_authorized_user_info(json.loads(token), scopes())
+    # refreshed with the granted permissions: asking for more here would make Google refuse the token
+    info = json.loads(_token())
+    creds = Credentials.from_authorized_user_info(info, info.get("scopes") or scopes())
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
         config_store.set_secret("gmail", "token", creds.to_json())

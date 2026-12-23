@@ -50,7 +50,7 @@ async def get(job_id: str):
 async def start_gmail(count: int = 0, stage: str = list(STAGES)[-1]):
     """Run your most recent Gmail emails (matching the gmail query) through a stage.
 
-    Read-only on Gmail: nothing is marked read, labelled or sent; reply tools stay simulated.
+    Read-only on Gmail: nothing is marked read, labelled, drafted or sent. Only the watcher saves replies.
     """
     if stage not in STAGES:
         raise HTTPException(404, f"Unknown stage {stage!r}")

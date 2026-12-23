@@ -47,41 +47,38 @@ class FakeGmail:
 def state(monkeypatch):
     saved = {}
     monkeypatch.setattr(watcher, "_history_id", lambda: saved.get("h"))
-    monkeypatch.setattr(watcher, "_save_history_id", lambda h: saved.__setitem__("h", h))
     return saved
 
 
 def test_first_check_only_records_where_history_is(state):
     gmail = FakeGmail({"INBOX": ["a"]}, ["a"])
-    assert watcher.find_new(gmail, CFG) == {}
-    assert state["h"] == 200
+    assert watcher.find_new(gmail, CFG) == ({}, 200)
 
 
 def test_new_mail_must_match_the_search_and_keeps_its_folder(state):
     state["h"] = 100
     gmail = FakeGmail({"INBOX": ["a", "read-already"], "SPAM": ["s"]}, ["a", "s"], history_id=150)
-    assert watcher.find_new(gmail, CFG) == {"a": "inbox", "s": "spam"}
-    assert state["h"] == 150
+    assert watcher.find_new(gmail, CFG) == ({"a": "inbox", "s": "spam"}, 150)
     assert ("in:spam is:unread", True) in gmail.queries
 
 
 def test_spam_is_skipped_unless_included(state):
     state["h"] = 100
     gmail = FakeGmail({"INBOX": ["a"], "SPAM": ["s"]}, ["a", "s"])
-    assert watcher.find_new(gmail, SimpleNamespace(**{**vars(CFG), "include_spam": False})) == {"a": "inbox"}
+    assert watcher.find_new(gmail, SimpleNamespace(**{**vars(CFG), "include_spam": False}))[0] == {"a": "inbox"}
 
 
 def test_expired_history_catches_up_with_a_search(state):
     state["h"] = 1
     gmail = FakeGmail({}, ["x"], history_id=900, expired=True)
-    assert set(watcher.find_new(gmail, CFG)) == {"x"}
-    assert state["h"] == 900
+    assert watcher.find_new(gmail, CFG) == ({"x": "inbox"} | {"x": "spam"}, 900)
     assert all("newer_than" in q for q, _ in gmail.queries)
 
 
 def test_one_failing_email_does_not_stop_the_others(monkeypatch):
     from email_assistant import stage_runner
     from email_assistant.emails import Email, SampleEmail
+    from email_assistant.feedback import store
     from email_assistant.gmail import messages
 
     marks = {}
@@ -89,7 +86,10 @@ def test_one_failing_email_does_not_stop_the_others(monkeypatch):
     monkeypatch.setattr(messages, "fetch", lambda ids, gmail=None: [
         SampleEmail(id=f"gmail:{ids[0]}", expected=None, email=Email(author="a", to="b", subject=ids[0], email_thread=""))])
 
-    def run(stage, samples):
+    monkeypatch.setattr(store, "live", lambda ref: None)
+
+    def run(stage, samples, live):
+        assert live
         if samples[0].email["subject"] == "bad":
             raise RuntimeError("model down")
         return [{"email_id": samples[0].id, "classification": "notify", "feedback_id": "fb"}]

@@ -26,7 +26,8 @@ def addresses(text: str) -> set[str]:
 
 
 def email_addresses(email: Email) -> set[str]:
-    return addresses(" ".join([email["author"], email["to"], email["email_thread"]]))
+    return addresses(" ".join([email["author"], email["to"], email["email_thread"],
+                              (email.get("reply") or {}).get("reply_to", "")]))
 
 
 class EmailRef(BaseModel):
@@ -64,8 +65,8 @@ class _Base(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _never_answer_spam(self):
-        if self.email.folder == "spam" and isinstance(self, RespondedNotification) and self.replies:
+    def _never_answer_spam(self, info: ValidationInfo):
+        if info.context is not None and self.email.folder == "spam" and isinstance(self, RespondedNotification) and self.replies:
             self.warnings.append("A reply was written to an email from Spam.")
         return self
 
@@ -89,7 +90,9 @@ class RespondedNotification(_Base):
 
     @model_validator(mode="after")
     def _check_against_email(self, info: ValidationInfo):
-        ctx = info.context or {}
+        if info.context is None:  # read back from the database: already checked
+            return self
+        ctx = info.context
         known = ctx.get("known_addresses", set())
         tools = ctx.get("tool_names")
         if not self.replies:

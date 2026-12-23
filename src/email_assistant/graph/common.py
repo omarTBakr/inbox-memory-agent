@@ -7,6 +7,7 @@ from langgraph.graph import add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import NotRequired, TypedDict
 
+from email_assistant import gcal
 from email_assistant.emails import Classification, Email
 from email_assistant.profile import Profile
 from email_assistant.prompts import get_prompt
@@ -67,6 +68,10 @@ def format_tools(tools: list[BaseTool]) -> str:
     return "\n".join(f"- {t.name}: {t.description}" for t in tools)
 
 
+def today(profile: Profile) -> str:
+    return f"{gcal.now(profile):%A %Y-%m-%d}"
+
+
 def agent_system_prompt(profile: Profile, tools: list[BaseTool], instructions: str | None = None) -> str:
     u = profile.user
     return get_prompt("response_agent/system").compile(
@@ -74,6 +79,7 @@ def agent_system_prompt(profile: Profile, tools: list[BaseTool], instructions: s
         full_name=u.full_name,
         user_profile_background=u.user_profile_background,
         timezone=u.timezone,
+        today=today(profile),
         writing_tone=profile.writing_style.tone,
         signature=profile.writing_style.signature.strip(),
         tools=format_tools(tools),

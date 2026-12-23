@@ -2,6 +2,9 @@
 
 from langchain_core.messages import AIMessage
 
+from email_assistant import gcal
+from email_assistant.emails import reply_address
+from email_assistant.gmail.replies import reply_subject, status_text
 from email_assistant.graph.common import State
 from email_assistant.notifications.schemas import (
     Action,
@@ -10,10 +13,11 @@ from email_assistant.notifications.schemas import (
     IgnoredDigest,
     NotifiedNotification,
     RespondedNotification,
+    addresses,
     email_addresses,
 )
 from email_assistant.prompts import get_prompt
-from email_assistant.tools.email_tools import WRITE_EMAIL
+from email_assistant.tools.email_tools import WRITE_EMAIL, calendar_results
 
 Notification = RespondedNotification | NotifiedNotification
 
@@ -34,13 +38,30 @@ def build(state: State, feedback_id: str, ref: str, tool_names: set[str]) -> Not
     context = {"known_addresses": email_addresses(state["email_input"]), "tool_names": tool_names}
     if state["classification"] == "respond":
         calls = _tool_calls(state)
+        written = [c["args"] for c in calls if c["name"] == WRITE_EMAIL]
+        if state["email_input"].get("reply"):  # a real message: show the recipient and subject really used
+            written = [{**r, "to": reply_address(state["email_input"]),
+                        "subject": reply_subject(state["email_input"]["subject"])} for r in written]
+            base["warnings"] = _reply_warnings(state, written)
         return RespondedNotification.model_validate({
             **base,
-            "replies": [c["args"] for c in calls if c["name"] == WRITE_EMAIL],
+            "replies": written,
             "actions": [{"tool": c["name"], "args": c["args"]} for c in calls if c["name"] != WRITE_EMAIL],
             "escalation": state.get("escalation"),
         }, context=context)
     return NotifiedNotification.model_validate({**base, "preview": state["email_input"]["email_thread"]}, context=context)
+
+
+def _reply_warnings(state: State, written: list[dict]) -> list[str]:
+    from email_assistant.graph.react_agent import unchecked_times
+
+    warnings, email = [], state["email_input"]
+    if (to := reply_address(email)).lower() not in addresses(email["author"]):
+        warnings.append(f"The reply goes to {to}, not to the address the email came from.")
+    calendar = calendar_results(state.get("messages", []))
+    if times := sorted({t for r in written for t in unchecked_times(r["content"], calendar)}):
+        warnings.append(f"Not checked in your calendar: {', '.join(times)}.")
+    return warnings
 
 
 def digest_item(feedback_id: str, ref: EmailRef, reasoning: str) -> DigestItem:
@@ -65,7 +86,17 @@ def _action(action: Action) -> str:
     return f"• {action.tool}: " + ", ".join(f"{k}={v}" for k, v in action.args.items())
 
 
-def render(notification: Notification | IgnoredDigest) -> str:
+def _status(status: str, meeting: dict | None) -> str:
+    lines = [status_text(status)]
+    if meeting:
+        m = gcal.Meeting.model_validate(meeting)
+        lines.append(get_prompt("notifications/meeting").compile(subject=m.subject, when=m.label()))
+        if status == "draft":
+            lines.append(status_text("draft_meeting"))
+    return "\n".join(lines)
+
+
+def render(notification: Notification | IgnoredDigest, status: str = "simulated", meeting: dict | None = None) -> str:
     if isinstance(notification, IgnoredDigest):
         item = get_prompt("notifications/digest_item")
         items = [
@@ -77,6 +108,7 @@ def render(notification: Notification | IgnoredDigest) -> str:
     if isinstance(notification, RespondedNotification):
         reply = get_prompt("notifications/reply_item")
         text = get_prompt("notifications/responded").compile(
+            status=_status(status, meeting),
             sender=notification.email.sender,
             subject=notification.email.subject,
             reasoning=notification.reasoning,

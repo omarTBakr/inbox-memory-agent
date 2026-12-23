@@ -101,6 +101,16 @@ def reply_feedback(item_id: str, comment: str) -> str:
     return _summary("procedural", names=", ".join(c["name"] for c in changes))
 
 
+def decide_reply(item_id: str, action: str) -> str:
+    """Send or discard the reply waiting for the user's approval; returns what happened."""
+    from email_assistant.gmail import replies
+
+    _get(item_id)
+    if action not in ("send", "discard"):
+        raise ValueError(f"Unknown action {action!r}")
+    return replies.send(item_id) if action == "send" else replies.discard(item_id)
+
+
 def not_spam(item_id: str) -> str:
     """Move a Spam email to the Inbox. Rescuing it also says it mattered: an ignored one is
     corrected to 'notify', a notified one gets a 👍, so similar emails are surfaced next time."""

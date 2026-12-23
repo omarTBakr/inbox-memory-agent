@@ -3,7 +3,7 @@
 
 import { ActionIcon, Alert, Badge, Button, Group, Loader, Paper, Stack, Table, Text, Textarea, Title, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconInbox, IconPencil, IconSend, IconThumbDown, IconThumbUp } from "@tabler/icons-react";
+import { IconCalendar, IconInbox, IconPencil, IconSend, IconThumbDown, IconThumbUp, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { api } from "../api";
@@ -22,11 +22,72 @@ type Item = {
   applied: { memory: string; label?: string; name?: string; version?: number }[];
   digest_sent: boolean;
   moved_to_inbox: boolean;
+  reply: { to: string; subject: string; content: string } | null;
+  reply_status: string | null;
+  meeting: { subject: string; start: string; end: string; timezone: string } | null;
+  event_id: string | null;
 };
 
 const LABELS = ["ignore", "notify", "respond"];
 const COLOR: Record<string, string> = { ignore: "gray", notify: "blue", respond: "green" };
+const REPLY: Record<string, { color: string; text: string }> = {
+  creating: { color: "gray", text: "saving draft" },
+  waiting: { color: "yellow", text: "reply waits for you" },
+  draft: { color: "blue", text: "draft in Gmail" },
+  sending: { color: "gray", text: "sending" },
+  sent: { color: "green", text: "reply sent" },
+  discarding: { color: "gray", text: "discarding" },
+  discarded: { color: "gray", text: "reply discarded" },
+  failed: { color: "red", text: "draft not saved" },
+  gone: { color: "gray", text: "draft no longer in Gmail" },
+  unknown: { color: "red", text: "check your Sent folder" },
+};
 const showError = (e: Error) => notifications.show({ color: "red", title: "Feedback not saved", message: e.message });
+
+function meetingTime(m: NonNullable<Item["meeting"]>) {
+  const format = (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(date).toLocaleString(undefined, { timeZone: m.timezone, ...options });
+  return `${format(m.start, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
+    + `–${format(m.end, { hour: "2-digit", minute: "2-digit" })} (${m.timezone})`;
+}
+
+// The reply as it will be sent, with Send / Discard while it waits: same effect as the Telegram buttons.
+function ReplyBox({ item, onDone }: { item: Item; onDone: () => void }) {
+  const decide = useMutation({
+    mutationFn: (action: "send" | "discard") =>
+      api.post<{ summary: string; item: Item }>(`/feedback/${item.id}/reply`, { action }),
+    onSuccess: (r) => {
+      const done = r.item.reply_status === "sent" || r.item.reply_status === "discarded";
+      notifications.show({ color: done ? "green" : "yellow", message: r.summary });
+    },
+    onError: (e) => notifications.show({ color: "red", title: "No answer from the app", message: e.message }),
+    onSettled: onDone,
+  });
+  if (!item.reply) return null;
+  return (
+    <Paper withBorder p="sm" bg="var(--mantine-color-default-hover)">
+      <Stack gap="xs">
+        <Text size="xs" c="dimmed">To {item.reply.to} · {item.reply.subject}</Text>
+        <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{item.reply.content}</Text>
+        {item.meeting && (
+          <Text size="sm">
+            <IconCalendar size={14} style={{ verticalAlign: "middle" }} /> {item.meeting.subject}, {meetingTime(item.meeting)}
+            {item.event_id ? ": booked" : item.reply_status === "waiting" ? ": booked when you send" : ": not booked"}
+          </Text>
+        )}
+        {item.reply_status === "waiting" && (
+          <Group gap="xs">
+            <Button size="xs" color="green" leftSection={<IconSend size={14} />} disabled={decide.isPending}
+                    loading={decide.isPending && decide.variables === "send"} onClick={() => decide.mutate("send")}>Send</Button>
+            <Button size="xs" variant="default" leftSection={<IconTrash size={14} />} disabled={decide.isPending}
+                    loading={decide.isPending && decide.variables === "discard"} onClick={() => decide.mutate("discard")}>Discard</Button>
+            <Text size="xs" c="dimmed">Saved as a draft in Gmail. If you edit it there, your version is sent.</Text>
+          </Group>
+        )}
+      </Stack>
+    </Paper>
+  );
+}
 
 function CommentBox({ item, onDone }: { item: Item; onDone: () => void }) {
   const [comment, setComment] = useState("");
@@ -56,6 +117,7 @@ export function FeedbackPage() {
   const items = useQuery({ queryKey: ["feedback"], queryFn: () => api.get<Item[]>("/feedback?limit=100") });
   const listener = useQuery({ queryKey: ["listener"], queryFn: () => api.get<{ running: boolean; last_error: string | null }>("/feedback/listener"), refetchInterval: 15000 });
   const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["feedback"] });
   const up = useMutation({ mutationFn: (id: string) => api.post<{ summary: string }>(`/feedback/${id}`, { rating: "up" }),
                            onSuccess: (r) => { notifications.show({ color: "green", message: r.summary }); refresh(); },
@@ -136,6 +198,10 @@ export function FeedbackPage() {
                       <Badge color={COLOR[item.classification]} variant="light">{item.classification}</Badge>
                     </Tooltip>
                     {item.classification === "ignore" && <Text size="xs" c="dimmed">{item.digest_sent ? "in digest" : "digest pending"}</Text>}
+                    {item.reply_status && REPLY[item.reply_status] && (
+                      <Badge size="xs" mt={4} variant="outline" display="block" w="fit-content"
+                             color={REPLY[item.reply_status].color}>{REPLY[item.reply_status].text}</Badge>
+                    )}
                     {item.notification?.warnings?.map((w) => <Text key={w} size="xs" c="orange">⚠️ {w}</Text>)}
                   </Table.Td>
                   <Table.Td>
@@ -165,6 +231,12 @@ export function FeedbackPage() {
                         <ActionIcon variant={open === item.id ? "filled" : "subtle"} aria-label="Written feedback" aria-expanded={open === item.id}
                                     onClick={() => setOpen(open === item.id ? null : item.id)}><IconPencil size={16} /></ActionIcon>
                       </Tooltip>
+                      {item.reply && item.reply_status !== "waiting" && (
+                        <Button size="compact-xs" variant="subtle" aria-expanded={shown === item.id}
+                                onClick={() => setShown(shown === item.id ? null : item.id)}>
+                          {shown === item.id ? "Hide reply" : "Show reply"}
+                        </Button>
+                      )}
                       {item.email.folder === "spam" && (
                         <Button size="compact-xs" variant="light" leftSection={<IconInbox size={14} />}
                                 disabled={item.moved_to_inbox || busy(item.id)} loading={notSpam.isPending && notSpam.variables === item.id}
@@ -183,6 +255,9 @@ export function FeedbackPage() {
                     ))}
                   </Table.Td>
                 </Table.Tr>
+                {item.reply && (item.reply_status === "waiting" || shown === item.id) && (
+                  <Table.Tr><Table.Td colSpan={4}><ReplyBox item={item} onDone={refresh} /></Table.Td></Table.Tr>
+                )}
                 {open === item.id && (
                   <Table.Tr>
                     <Table.Td colSpan={4}><CommentBox item={item} onDone={() => { setOpen(null); refresh(); }} /></Table.Td>
