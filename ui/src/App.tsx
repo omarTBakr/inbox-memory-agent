@@ -1,6 +1,6 @@
-import { ActionIcon, Alert, AppShell, Burger, Button, Container, Group, NavLink, Text, ThemeIcon, Title, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { ActionIcon, Alert, AppShell, Burger, Button, Container, Group, NavLink, Text, Title, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconBrain, IconChartBar, IconInbox, IconMailHeart, IconMoon, IconRocket, IconSettings, IconSun } from "@tabler/icons-react";
+import { IconBrain, IconChartBar, IconInbox, IconMoon, IconRocket, IconSettings, IconSun } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "./api";
@@ -45,7 +45,7 @@ export function App() {
       <AppShell.Header>
         <Group h="100%" px="md" gap="xs">
           <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
-          <ThemeIcon size={32} radius="md" variant="gradient" gradient={{ from: "indigo", to: "teal", deg: 135 }}><IconMailHeart size={20} /></ThemeIcon>
+          <img src="/favicon.svg" alt="" width={34} height={34} />
           <Title order={4}>Inbox Memory Agent</Title>
           <Text size="sm" c="dimmed" visibleFrom="sm">answers email, and learns from you</Text>
           <ActionIcon ml="auto" variant="default" size="lg" aria-label="Switch between light and dark" onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}>
