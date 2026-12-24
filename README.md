@@ -67,7 +67,7 @@ make ui-install app          # build the web app, serve everything on http://loc
 ```
 
 The setup wizard then walks through your profile, Telegram, Gmail and the calendar:
-[step-by-step guide](docs/SETUP_GUIDE.md). No Gmail yet? **Setup → Review** runs the sample emails.
+[step-by-step guide](docs/SETUP_GUIDE.md) or [setup video](https://omartbakr.github.io/demos/inbox-memory-agent-setup.mp4) (2 minutes). No Gmail yet? **Setup → Review** runs the sample emails.
 On Linux there is also an [AppImage](docs/APPIMAGE.md).
 
 ## Documentation

@@ -7,7 +7,6 @@ from email_assistant.emails import reply_address
 from email_assistant.gmail.replies import reply_subject, status_text
 from email_assistant.graph.common import State
 from email_assistant.notifications.schemas import (
-    Action,
     DigestItem,
     EmailRef,
     IgnoredDigest,
@@ -82,15 +81,13 @@ def _spam_note(ref: EmailRef) -> str:
     return get_prompt("notifications/spam_note").compile() if ref.folder == "spam" else ""
 
 
-def _action(action: Action) -> str:
-    return f"• {action.tool}: " + ", ".join(f"{k}={v}" for k, v in action.args.items())
-
-
 def _status(status: str, meeting: dict | None) -> str:
     lines = [status_text(status)]
     if meeting:
         m = gcal.Meeting.model_validate(meeting)
-        lines.append(get_prompt("notifications/meeting").compile(subject=m.subject, when=m.label()))
+        prompt = get_prompt("notifications/meeting")
+        lead = prompt.config.get(status) or prompt.config["default"]
+        lines.append(prompt.compile(lead=lead, subject=m.subject, when=m.label()))
         if status == "draft":
             lines.append(status_text("draft_meeting"))
     return "\n".join(lines)
@@ -115,7 +112,6 @@ def render(notification: Notification | IgnoredDigest, status: str = "simulated"
             escalation=(get_prompt("notifications/escalation").compile(reason=notification.escalation)
                         if notification.escalation else ""),
             replies=_or_none([reply.compile(**r.model_dump()) for r in notification.replies]),
-            actions=_or_none([_action(a) for a in notification.actions], sep="\n"),
             warnings=_warnings(notification.warnings),
         )
     else:

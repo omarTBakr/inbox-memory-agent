@@ -20,11 +20,11 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-export function Guide({ step }: { step: string }) {
+export function Guide({ step, open = false }: { step: string; open?: boolean }) {
   const guide = useQuery({ queryKey: ["guide", step], queryFn: () => api.get<StepGuide>(`/guides/${step}`), staleTime: Infinity });
   if (!guide.data) return null;
   return (
-    <Accordion variant="contained" mb="lg">
+    <Accordion variant="contained" mb="lg" defaultValue={open ? "help" : null}>
       <Accordion.Item value="help">
         <Accordion.Control icon={<ThemeIcon variant="light" size="sm"><IconHelp size={14} /></ThemeIcon>}>
           What should I do?

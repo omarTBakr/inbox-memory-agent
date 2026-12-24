@@ -12,3 +12,6 @@ ui/node_modules/
 ui/dist/
 build/
 dist/
+
+# hosted on the website
+demo/setup.mp4

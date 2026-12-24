@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Code, Divider, FileButton, Group, List, Stack, Text } from "@mantine/core";
+import { Alert, Badge, Button, Code, CopyButton, Divider, FileButton, Group, List, Stack, Text } from "@mantine/core";
 import { IconBrandGmail, IconPlugConnected, IconUpload } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -41,10 +41,17 @@ export function GmailStep() {
 
       <Divider label="1 · Google OAuth client" labelPosition="left" />
       <Text size="sm" c="dimmed">
-        In Google Cloud Console: enable the Gmail API (and Calendar API if you use it), create an OAuth client
-        (Desktop or Web), add this redirect URI, and download the JSON.
+        The JSON file comes from Google Cloud. Sections 1 to 3 of "What should I do?" above show every click; this is
+        the redirect URI you paste there:
       </Text>
-      {s && <Code>{s.redirect_url}</Code>}
+      {s && (
+        <Group gap="xs">
+          <Code>{s.redirect_url}</Code>
+          <CopyButton value={s.redirect_url}>
+            {({ copied, copy }) => <Button size="compact-xs" variant="light" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>}
+          </CopyButton>
+        </Group>
+      )}
       <Group>
         <FileButton onChange={(f) => f && upload.mutate(f)} accept="application/json">
           {(props) => (

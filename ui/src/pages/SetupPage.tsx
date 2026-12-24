@@ -76,7 +76,7 @@ export function SetupPage() {
       </Stepper>
       <Paper withBorder p="lg" radius="md">
         <Title order={3} mb="md" ref={heading} tabIndex={-1} style={{ outline: "none" }}>{STEP_VIEWS[step].title}</Title>
-        <Guide step={step} />
+        <Guide key={step} step={step} open={["notifications", "gmail"].includes(step)} />
         {STEP_VIEWS[step].render(status.data)}
       </Paper>
       <Group justify="space-between" mt="md">
