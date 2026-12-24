@@ -76,3 +76,20 @@ def test_user_facing_text_is_stripped_of_markup():
     reply = RespondedNotification(feedback_id="f", email=ref, reasoning="r",
                                   replies=[{"to": "a@x.com", "subject": "Re", "content": "Hi<br>\n<!-- sig -->Bye"}])
     assert reply.replies[0].content == "Hi\nBye"
+
+
+MEETING = {"subject": "Sync", "start": "2030-01-08T14:00:00+02:00", "end": "2030-01-08T14:30:00+02:00",
+           "timezone": "Africa/Cairo", "attendee": "tom@x.com"}
+
+
+@pytest.mark.parametrize("status, expected", [("waiting", "When you tap Send, this meeting is booked"),
+                                              ("draft", "The meeting is not booked")])
+def test_the_message_says_when_a_meeting_is_booked(status, expected):
+    calls = [{"name": "schedule_meeting", "args": {"subject": "Sync", "day": "2030-01-08", "start_time": "14:00"}},
+             {"name": "write_email", "args": {"to": "alice.smith@company.com", "subject": "Re: docs", "content": "14:00 works"}}]
+    note = build(_state("respond", calls), "fb1", "api-docs-question", TOOLS)
+    text = render(note, status, MEETING)
+    assert expected in text and "Sync, Tuesday 2030-01-08 14:00-14:30" in text
+    assert "schedule_meeting" not in text and "Other actions" not in text  # tool names mean nothing to the user
+    assert ("When you tap Send" in text) is (status == "waiting")
+    assert "📅" not in render(note, status)

@@ -1,0 +1,39 @@
+# The setup video, scene by scene. Boxes are x0, y0, x1, y1 in the picture's own pixels.
+# hide: removed, then blurred. keep: the only part shown; the rest of the picture is removed.
+# panel: a side panel already covers the account picture at the top right.
+# mark: what to click. zoom: the part to move in on.
+- card: ["Connect Gmail, Calendar and Telegram", "The whole setup, click by click. Private details are hidden."]
+- section: "Part 1 · Google"
+- {shot: 1, text: "Open console.cloud.google.com/projectcreate, type a name and press Create.", mark: [32, 434, 88, 458], zoom: [0, 60, 900, 490]}
+- {shot: 5, text: "Check that your new project is the one shown at the top.", mark: [172, 46, 316, 80], zoom: [0, 0, 900, 428]}
+- {shot: 5, text: "Open the Gmail API and press Enable.", mark: [174, 264, 226, 296], zoom: [0, 60, 900, 488]}
+- {shot: 6, text: "It worked when the page says Status: Enabled.", mark: [760, 224, 850, 272], zoom: [200, 0, 1200, 475]}
+- {shot: 7, text: "Do the same for the Google Calendar API.", mark: [174, 264, 226, 296], zoom: [0, 60, 900, 488]}
+- {shot: 9, text: "Open Google Auth Platform and press Get started.", mark: [842, 502, 936, 538], zoom: [450, 200, 1350, 628]}
+- {shot: 12, text: "App name: Inbox Agent. Support email: your own address. Press Next.", mark: [284, 353, 334, 383], zoom: [150, 90, 1050, 518], hide: [[290, 288, 640, 314]]}
+- {shot: 14, text: "Audience: choose External, then Next.", mark: [288, 376, 372, 408], zoom: [150, 200, 1050, 628]}
+- {shot: 16, text: "Contact information: your address again, then Next.", mark: [290, 412, 334, 436], zoom: [150, 170, 1050, 598], hide: [[290, 332, 460, 362]]}
+- {shot: 17, text: "Accept Google's policy, press Continue, then Create.", mark: [288, 382, 606, 408], zoom: [150, 170, 1050, 598]}
+- {shot: 20, text: "Open Audience and press Add users.", mark: [250, 668, 338, 702], zoom: [150, 317, 1050, 745]}
+- {shot: 22, text: "Type the Gmail address the agent will read, and press Save.", mark: [956, 220, 1010, 250], zoom: [668, 0, 1568, 428], hide: [[965, 160, 1135, 190]], panel: true}
+- {shot: 27, text: "Only the addresses in this list can connect.", mark: [246, 622, 676, 652], zoom: [150, 317, 1050, 745], hide: [[254, 628, 384, 648]]}
+- {shot: 28, text: "Open Clients and press Create client.", mark: [340, 112, 440, 144], zoom: [150, 40, 1050, 468]}
+- {shot: 30, text: "Application type: Web application.", mark: [258, 252, 652, 276], zoom: [150, 80, 1050, 508]}
+- {shot: 34, text: "Under Authorized redirect URIs, paste the address the app shows you. Press Create.", mark: [244, 516, 636, 552], zoom: [150, 317, 1050, 745]}
+- {shot: 35, text: "Press Download JSON now: Google shows the secret only once.", mark: [582, 550, 722, 580], zoom: [400, 80, 1200, 660], hide: [[744, 244, 984, 306], [744, 462, 984, 506]]}
+- {shot: 38, text: "In the app, open Setup > Gmail and upload that JSON file.", mark: [326, 358, 494, 392], zoom: [300, 130, 1300, 605]}
+- {shot: 39, text: "Then press Connect Google.", mark: [326, 432, 480, 464], zoom: [300, 130, 1300, 605]}
+- {shot: 40, text: "Choose the address you added as a test user.", zoom: [330, 90, 1230, 518], hide: [[796, 200, 1200, 490]]}
+- card: ["Google warns that the app isn't verified", "It's your own app: press Continue, tick every permission and allow."]
+- {shot: 42, text: "Error 403? That account isn't in your test users. Choose another, or add it.", mark: [798, 364, 938, 388], zoom: [330, 150, 1230, 578], hide: [[380, 440, 640, 484]]}
+- {shot: 45, text: "Press Test connection. A green box means Gmail and Calendar are ready.", mark: [499, 491, 651, 523], zoom: [300, 230, 1300, 705], hide: [[336, 546, 760, 598]]}
+- section: "Part 2 · Telegram"
+- {shot: 47, text: "In Telegram, open BotFather, send /newbot, then a name and a username ending in bot.", zoom: [560, 200, 1330, 566], keep: [[646, 212, 1240, 412]]}
+- {shot: 47, text: "BotFather answers with a token. Copy it and keep it private.", mark: [654, 577, 1034, 595], zoom: [560, 340, 1330, 706], keep: [[646, 412, 1240, 688]], hide: [[656, 578, 1030, 594]]}
+- {shot: 50, text: "Open your new bot, press Start and send hello. A bot can't write to you first.", mark: [1112, 620, 1232, 680], zoom: [560, 366, 1330, 732], keep: [[652, 596, 1232, 720], [652, 12, 1224, 52]]}
+- {shot: 52, text: "In the app, open Setup > Notifications. Choose telegram and turn Dry run off.", mark: [326, 516, 624, 556], zoom: [300, 160, 1300, 635]}
+- {shot: 55, text: "Paste the token here.", mark: [330, 486, 1280, 514], zoom: [300, 270, 1300, 745]}
+- {shot: 55, text: "Press Detect Telegram chat id and choose your name. Then press Save.", mark: [326, 588, 536, 622], zoom: [300, 270, 1300, 745]}
+- {shot: 61, text: "Press Test telegram. It should say OK.", mark: [549, 634, 688, 668], zoom: [300, 257, 1300, 732], hide: [[340, 296, 700, 318]]}
+- {shot: 62, text: "The test message arrives, and the agent can now reach you.", mark: [646, 650, 1054, 690], zoom: [560, 379, 1330, 745], keep: [[646, 648, 1240, 735], [646, 12, 1230, 54]], hide: [[776, 656, 822, 674]]}
+- card: ["Ready", "Nothing is sent until you tap Send. Written guide: docs/SETUP_GUIDE.md"]

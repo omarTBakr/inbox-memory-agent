@@ -1,7 +1,7 @@
 name: notifications/responded
 type: text
 description: Push message when the assistant wrote a reply; status says whether it waits, was saved or was sent.
-variables: [status, sender, subject, reasoning, escalation, replies, actions, warnings]
+variables: [status, sender, subject, reasoning, escalation, replies, warnings]
 config: {}
 template: |
   ✉️ Reply written
@@ -13,7 +13,4 @@ template: |
   {{escalation}}
 
   {{replies}}
-
-  Other actions:
-  {{actions}}
   {{warnings}}

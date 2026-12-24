@@ -36,18 +36,29 @@ steps:
   notifications:
     title: Notifications
     sections:
-      - title: Telegram bot (recommended, your phone notifies you)
+      - title: 1 · Create your bot and copy its token
         steps:
-          - In Telegram open [@BotFather](https://t.me/BotFather), send `/newbot`, choose a name and a username ending in `bot`.
-          - Copy the token BotFather sends (looks like `123456789:AA...`).
-          - Open your new bot (link in BotFather's reply) and press **Start**; a bot can only write to people who started it.
-          - Here, choose channel `telegram` and paste the token into **Telegram bot token**.
-          - Press **Detect Telegram chat id** and pick your chat; the chat id fills in.
-          - Turn **Dry run** off if notifications should really be sent, then press **Save**.
-          - Press **Test telegram**; you should receive a test message from your bot.
+          - Watch every click in the [setup video](https://omartbakr.github.io/demos/inbox-memory-agent-setup.mp4#t=98) (Telegram starts at 1:38), or follow the steps below.
+          - Open [@BotFather](https://t.me/BotFather) in Telegram, press **Start** and send `/newbot`. Already have a bot? Send `/mybots`, choose it and press **API Token**.
+          - Send a name, for example `Inbox Agent`, then a username that ends in `bot`.
+          - BotFather answers with the token, which looks like `123456789:AA...`. Copy all of it.
         notes:
-          - "Detect finds nothing? Send the bot any message and detect again (Telegram keeps updates for 24 hours)."
-          - If the token was ever shared (e.g. pasted in a chat), regenerate it in BotFather with `/revoke` and paste the new one.
+          - "The token is a password for your bot. If you ever shared it, send `/revoke` to BotFather and use the new one."
+      - title: 2 · Say hello to your bot
+        steps:
+          - Open your own bot, not BotFather, with the `t.me/...` link in BotFather's reply.
+          - Press **Start**, then send any message, for example `hello`. The bot doesn't answer yet; that is normal.
+        notes:
+          - A bot can only write to people who wrote to it first.
+      - title: 3 · Connect it here
+        steps:
+          - "**Channels**: click the box and choose `telegram`. A field **Telegram bot token** appears; paste the token. If it is already saved, leave it."
+          - At the bottom press **Detect Telegram chat id**. A list **Chats that messaged your bot** appears; choose your name and **Telegram chat id** fills in.
+          - Switch **Dry run** off. While it is on, nothing is really sent.
+          - Leave **Telegram api id**, **api hash** and **phone** empty, and press **Save**.
+          - Press **Test telegram**. A message from your bot arrives on your phone.
+        notes:
+          - "**No chats yet?** Send your bot another message and press **Detect** again; Telegram keeps messages for the app for 24 hours."
       - title: Telegram Saved Messages (optional private log, no phone alert)
         steps:
           - Go to [my.telegram.org](https://my.telegram.org), log in with your phone, open **API development tools** and create an app (any name).
@@ -61,34 +72,44 @@ steps:
   gmail:
     title: Gmail
     sections:
-      - title: 1 · Create a Google Cloud project and enable the Gmail API
+      - title: 1 · Create a Google Cloud project and enable the two APIs
         steps:
-          - Open [Google Cloud Console](https://console.cloud.google.com/) and create a project (or pick an existing one).
-          - Open [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and press **Enable**.
-          - If you will use Calendar, also enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).
-      - title: 2 · Configure the consent screen and add yourself as a test user
+          - Watch every click in the [setup video](https://omartbakr.github.io/demos/inbox-memory-agent-setup.mp4) (2 minutes), or follow the steps below.
+          - Open [New project](https://console.cloud.google.com/projectcreate) and sign in with the Gmail account the assistant will use. It is free and needs no card.
+          - "**Project name**: type `inbox-agent`. Leave the rest and press **Create**; it takes a few seconds."
+          - "Look at the project name at the top left of the page. If it isn't `inbox-agent`, click it and choose `inbox-agent`. Check this again whenever a page looks empty."
+          - Open [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and press the blue **Enable** button. It worked when a page opens that says **Status: Enabled**.
+          - Open [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) and press **Enable** too (only needed for meetings).
+      - title: 2 · Tell Google about your app and allow your address
         steps:
-          - Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) (older consoles call it **OAuth consent screen**) and press **Get started**.
-          - Give the app a name and your email, choose audience **External**, and finish.
-          - Under [Audience](https://console.cloud.google.com/auth/audience), add the Gmail address you will connect to **Test users**.
+          - Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and press **Get started**. If there is no such button, it is already done; go to step 6.
+          - "**App information**: app name `Inbox Agent`, support email = your address. Press **Next**."
+          - "**Audience**: choose **External**. Press **Next**."
+          - "**Contact information**: your address again. Press **Next**."
+          - Tick the box to agree to the policy, press **Continue**, then **Create**.
+          - "Open [Audience](https://console.cloud.google.com/auth/audience). Under **Test users** press **Add users**, type the Gmail address the assistant will read, and press **Save**. Without this, Google refuses the connection."
         notes:
-          - While the app is in "Testing", only test users can sign in, and Google may ask you to reconnect every 7 days.
-      - title: 3 · Create the OAuth client
+          - Leave the app in "Testing"; don't press **Publish app**. Google then asks you to reconnect every 7 days.
+      - title: 3 · Create the client and download the JSON file
         steps:
-          - Open [Clients / Credentials](https://console.cloud.google.com/auth/clients) and press **Create client**.
-          - "For the **Connect Google** button in this UI: choose **Web application** and add `http://localhost:8000/api/gmail/oauth/callback` under **Authorized redirect URIs**."
-          - "Alternatively choose **Desktop app** (no redirect URI to enter) and connect from the terminal with `make gmail-auth`."
-          - Press **Create**, then **Download JSON**.
+          - Open [Clients](https://console.cloud.google.com/auth/clients) and press **Create client** at the top.
+          - "**Application type**: choose **Web application**. The name can be anything, for example `inbox-agent-web`. If you see **Use this client for an AI-powered agent**, leave it unticked."
+          - Leave **Authorized JavaScript origins** empty.
+          - "Under **Authorized redirect URIs** (the second list) press **Add URI** and paste exactly `http://localhost:8000/api/gmail/oauth/callback`, with no space or `/` at the end."
+          - Press **Create**. A window opens with the client ID and the client secret.
+          - "In that window press **Download JSON**, before you close it. The file goes to your Downloads folder and its name starts with `client_secret_`."
         notes:
-          - The redirect URI must match exactly, including `http`, port `8000` and the path; it is shown above on this page.
-      - title: 4 · Connect your account
+          - "**Closed the window too early?** Google shows the full secret only once. Open the client in the list, press **Add secret** and download the new one, or delete the client and repeat this section."
+          - This file is a password for your app. Don't send it to anyone and don't put it in a public folder.
+          - "**Desktop app** clients work too, but only from the terminal with `make gmail-auth`."
+      - title: 4 · Upload the file and connect your account
         steps:
-          - Press **Upload client JSON** and choose the downloaded file.
-          - Press **Connect Google** (Web client) or run `make gmail-auth` in a terminal (Desktop client).
-          - "Google warns \"Google hasn't verified this app\": press **Advanced → Go to (your app)**; it is your own app."
-          - Allow the Gmail permission; you return here with "Google account connected".
+          - Back on this page, press **Upload client JSON** and choose the `client_secret_….json` file from Downloads. The grey label changes to "client saved".
+          - Press **Connect Google** and choose the same Gmail address you added as a test user.
+          - "Google warns \"Google hasn't verified this app\". This is your own app: press **Continue**, or **Advanced → Go to Inbox Agent**."
+          - Tick **all** the boxes (Gmail and Calendar) and press **Continue**. You return here with "Google account connected".
           - Press **Test connection**; it shows your address and unread count.
-          - Choose the **Approval mode** (start with `draft_only`) and press **Save**.
+          - Choose the **Approval mode** and press **Save**. With `approve`, nothing is sent before you tap **Send**.
       - title: 5 · Handle new mail automatically
         steps:
           - Under **Watch for new mail**, switch on **Handle new emails automatically**.
@@ -112,7 +133,7 @@ steps:
         steps:
           - "**Watcher shows \"Another watcher is handling this mailbox\"**: `make worker` or a second copy of the app is running; stop one."
           - "**Error 400: redirect_uri_mismatch**: your client is a Desktop app, or the Web client lacks the exact redirect URI. Add it to a Web client, or use `make gmail-auth` with the Desktop client."
-          - "**Error 403: access_denied** / \"has not completed the Google verification process\": add your address under **Audience → Test users**."
+          - "**Error 403: access_denied** / \"has not completed the Google verification process\": you chose an account that isn't a test user. Choose the right one, or add it under **Audience → Test users**. A change can take from 5 minutes to a few hours."
           - "**Test connection fails with \"Gmail API has not been used in project\"**: enable the Gmail API (section 1) and retry after a minute."
           - "**invalid_grant / token expired**: press **Reconnect Google** (test-mode tokens expire after 7 days)."
 

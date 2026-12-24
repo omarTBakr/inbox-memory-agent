@@ -21,12 +21,14 @@ def _work(job_id: str, stage: str, gmail_count: int = 0) -> None:
         if gmail_count:
             from email_assistant.gmail.messages import recent
 
-            samples = recent(gmail_count, config_store.section("gmail").query)
+            query = config_store.section("gmail").query
+            samples = recent(gmail_count, query)
             if not samples:
-                raise ValueError("No emails match the Gmail query")
+                raise ValueError(f"No emails match your Gmail filter “{query}”. Change Query in Settings → Gmail.")
         _jobs[job_id].update(status="done", rows=run(stage, samples))
     except Exception as e:
-        _jobs[job_id].update(status="error", error=f"{type(e).__name__}: {e}")
+        # a ValueError is written for the user; anything else also needs its type
+        _jobs[job_id].update(status="error", error=str(e) if type(e) is ValueError else f"{type(e).__name__}: {e}")
 
 
 @router.post("/runs/samples")
